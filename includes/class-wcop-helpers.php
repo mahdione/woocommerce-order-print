@@ -139,11 +139,13 @@ final class WCOP_Helpers {
             return ['', ''];
         }
 
-        $timestamp = $date->getTimestamp();
-
+        /*
+         * از متد format() خود WC_DateTime استفاده می‌کنیم تا خروجی همیشه
+         * میلادی باشد و توسط افزونه‌های تقویم شمسی/فیلترهای wp_date تغییر نکند.
+         */
         return [
-            wp_date('Y/m/d', $timestamp),
-            wp_date('H:i', $timestamp)
+            $date->format('Y/m/d'),
+            $date->format('H:i')
         ];
     }
 }

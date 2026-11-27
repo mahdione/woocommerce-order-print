@@ -320,10 +320,11 @@ final class WCOP_Invoice{
         $status_error=$submitted&&empty($filters['statuses']);
         $date_error=$submitted&&($filters['from']===''||$filters['to']==='');
 
-        // در بارگذاری اولیه، بازه پیش‌فرض ماه جاری انتخاب می‌شود.
+        // در بارگذاری اولیه، بازه پیش‌فرض «۷ روز اخیر» (میلادی) انتخاب می‌شود.
         if(!$submitted&&$filters['from']===''&&$filters['to']===''){
-            $filters['from']=wp_date('Y-m-01');
-            $filters['to']=wp_date('Y-m-d');
+            $today=new DateTimeImmutable('now',wp_timezone());
+            $filters['from']=$today->modify('-6 days')->format('Y-m-d');
+            $filters['to']=$today->format('Y-m-d');
         }
 
         $statuses=WCOP_Helpers::get_allowed_statuses();
@@ -334,15 +335,15 @@ final class WCOP_Invoice{
         <div class="wrap wcop-wrap wcop-invoices-wrap" dir="rtl">
             <h1>چاپ فاکتور سفارش‌ها</h1>
             <p>بازه زمانی و وضعیت سفارش‌ها را انتخاب کنید، سپس از بین سفارش‌های نمایش داده‌شده تیک بزنید و فاکتورهای انتخاب‌شده را در صفحه‌ای مستقل چاپ کنید.</p>
-            <p class="wcop-settings-hint">برای بهترین نتیجه در چاپ، در پنجره چاپ مرورگر گزینه «سرصفحه و پابرگ» (Headers and footers) را غیرفعال کنید.</p>
+            <p class="wcop-settings-hint">تاریخ‌ها میلادی (Gregorian) هستند و به‌صورت پیش‌فرض ۷ روز اخیر انتخاب شده است. برای بهترین نتیجه در چاپ، در پنجره چاپ مرورگر گزینه «سرصفحه و پابرگ» (Headers and footers) را غیرفعال کنید.</p>
 
             <form class="wcop-filters wcop-invoices-filters" method="get" action="<?php echo esc_url(admin_url('admin.php')); ?>">
                 <input type="hidden" name="page" value="wcop-invoices">
                 <input type="hidden" name="wcop_invoices_search" value="1">
 
                 <div class="wcop-filter-dates">
-                    <label>از تاریخ<input type="date" name="wcop_from" value="<?php echo esc_attr($filters['from']); ?>" required></label>
-                    <label>تا تاریخ<input type="date" name="wcop_to" value="<?php echo esc_attr($filters['to']); ?>" required></label>
+                    <label>از تاریخ (میلادی)<input type="date" name="wcop_from" value="<?php echo esc_attr($filters['from']); ?>" dir="ltr" lang="en" required></label>
+                    <label>تا تاریخ (میلادی)<input type="date" name="wcop_to" value="<?php echo esc_attr($filters['to']); ?>" dir="ltr" lang="en" required></label>
                     <label>ترتیب تاریخ<select name="wcop_sort"><option value="DESC" <?php selected($filters['sort'],'DESC'); ?>>جدیدترین اول</option><option value="ASC" <?php selected($filters['sort'],'ASC'); ?>>قدیمی‌ترین اول</option></select></label>
                 </div>
 
