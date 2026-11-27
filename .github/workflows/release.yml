@@ -1,0 +1,39 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish plugin package
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build plugin package
+        run: |
+          mkdir -p build/woocommerce-order-print
+          rsync -a \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='.gitignore' \
+            --exclude='build' \
+            --exclude='*.zip' \
+            --exclude='.DS_Store' \
+            ./ build/woocommerce-order-print/
+          cd build
+          zip -r ../woocommerce-order-print.zip woocommerce-order-print
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: woocommerce-order-print.zip
+          generate_release_notes: true
+          fail_on_unmatched_files: true

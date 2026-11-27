@@ -1,0 +1,14 @@
+@page{size:A4 portrait;margin:7mm}
+@media print{
+html,body{background:#fff!important;color:#000!important;font-family:Estedad,Tahoma,Arial,sans-serif!important}
+.wcop-table{width:100%!important;min-width:0!important;border:1px solid #000!important;border-collapse:collapse!important;border-spacing:0!important;table-layout:fixed!important;font-family:Estedad,Tahoma,Arial,sans-serif!important}
+.wcop-table thead{display:table-header-group!important}
+.wcop-table th,.wcop-table td{border:1px solid #000!important;padding:4px 3px!important;color:#000!important;background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.wcop-table th{background:#eee!important;border-bottom:2px solid #000!important}
+.wcop-table tr{break-inside:avoid!important;page-break-inside:avoid!important}
+.wcop-number,.wcop-date{text-align:center!important;vertical-align:middle!important}
+.wcop-date span{display:block}
+.wcop-items-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;direction:rtl!important;column-gap:5px!important;row-gap:1px!important}
+.wcop-item{padding:1px 2px!important;line-height:1.35!important;border-bottom:1px solid #ddd!important}
+.wcop-product-id{font-size:9px!important}
+}

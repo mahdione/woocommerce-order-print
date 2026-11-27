@@ -1,0 +1,35 @@
+/* صفحه چاپ فاکتور سفارش‌ها (پنل مدیریت) */
+
+.wcop-invoices-summary{display:flex;flex-wrap:wrap;gap:8px 24px;padding:12px 16px;margin:16px 0;background:#fff;border:1px solid #c3c4c7}
+.wcop-invoices-summary span{margin:0}
+
+.wcop-invoices-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;padding:10px 12px;background:#fff;border:1px solid #c3c4c7}
+.wcop-invoices-toolbar .button{margin:0}
+.wcop-selected-counter{font-size:12px}
+
+.wcop-invoices-table{min-width:1040px}
+.wcop-invoices-table .wcop-inv-check{width:38px;text-align:center!important;vertical-align:middle!important}
+.wcop-invoices-table .wcop-inv-check input{margin:0}
+.wcop-invoices-table .wcop-inv-number{width:46px;text-align:center!important;vertical-align:middle!important}
+.wcop-invoices-table .wcop-inv-order{width:92px;text-align:center!important;vertical-align:middle!important;white-space:nowrap}
+.wcop-invoices-table .wcop-inv-date{width:104px;text-align:center!important;vertical-align:middle!important}
+.wcop-invoices-table .wcop-inv-customer{width:150px}
+.wcop-invoices-table .wcop-inv-region{width:120px}
+.wcop-invoices-table .wcop-inv-address{width:auto}
+.wcop-invoices-table .wcop-inv-items{width:60px;text-align:center!important;vertical-align:middle!important}
+.wcop-invoices-table .wcop-inv-total{width:110px;text-align:left!important;vertical-align:middle!important;white-space:nowrap}
+
+.wcop-invoices-table .wcop-inv-date-line{display:block}
+.wcop-invoices-table .wcop-inv-time{font-size:11px;color:#50575e}
+.wcop-invoices-table .wcop-inv-name{display:block;font-weight:600}
+.wcop-invoices-table .wcop-inv-phone{display:block;margin-top:2px;font-size:11px;color:#50575e}
+
+.wcop-table tbody .wcop-invoice-row{cursor:pointer}
+.wcop-table tbody .wcop-invoice-row:hover td{background:#eef4fb}
+
+.wcop-settings-form{max-width:820px}
+.wcop-image-preview{margin:0 0 10px}
+.wcop-image-preview:empty{display:none}
+.wcop-image-preview img{display:block;width:auto;height:auto;max-width:320px;max-height:120px;padding:4px;border:1px solid #c3c4c7;background:#fff}
+.wcop-image-actions{display:flex;align-items:center;gap:8px}
+.wcop-settings-hint{max-width:520px;margin:8px 0 0;color:#646970}
