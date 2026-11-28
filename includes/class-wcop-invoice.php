@@ -136,16 +136,6 @@ final class WCOP_Invoice{
                 'css_var'=>'--wcop-seller-phone-size',
                 'group'=>'header',
             ],
-            'title'=>[
-                'label'=>'اندازه عنوان «فاکتور فروش»',
-                'unit'=>'px',
-                'min'=>8,
-                'max'=>32,
-                'step'=>0.5,
-                'default'=>14,
-                'css_var'=>'--wcop-title-size',
-                'group'=>'title',
-            ],
             'meta'=>[
                 'label'=>'اندازه شماره سفارش و تاریخ',
                 'unit'=>'px',
@@ -164,6 +154,16 @@ final class WCOP_Invoice{
                 'step'=>0.5,
                 'default'=>11,
                 'css_var'=>'--wcop-customer-size',
+                'group'=>'customer',
+            ],
+            'shipping_method'=>[
+                'label'=>'اندازه نوع ارسال',
+                'unit'=>'px',
+                'min'=>6,
+                'max'=>20,
+                'step'=>0.5,
+                'default'=>10,
+                'css_var'=>'--wcop-shipping-size',
                 'group'=>'customer',
             ],
             'address'=>[
@@ -232,7 +232,7 @@ final class WCOP_Invoice{
     private static function size_groups():array{
         return [
             'header'=>'سربرگ فروشنده',
-            'title'=>'عنوان و مشخصات سفارش',
+            'title'=>'مشخصات سفارش',
             'customer'=>'اطلاعات گیرنده',
             'table'=>'جدول اقلام',
             'summary'=>'پاورقی',
@@ -341,7 +341,6 @@ final class WCOP_Invoice{
             'orderby'=>'date',
             'order'=>'DESC',
             'return'=>'objects',
-            'status'=>array_keys(wc_get_order_statuses()),
         ]):[];
 
         $preview_order=!empty($preview_orders)&&$preview_orders[0] instanceof \WC_Order
@@ -554,17 +553,17 @@ final class WCOP_Invoice{
             function updateLogo(url){
                 if(!canvas)return;
 
-                var seller=canvas.querySelector('.wcop-inv-seller');
-                var logo=seller?seller.querySelector('.wcop-inv-logo'):null;
+                var wrap=canvas.querySelector('.wcop-inv-logo-wrap');
+                var logo=wrap?wrap.querySelector('.wcop-inv-logo'):null;
 
-                if(!seller)return;
+                if(!wrap)return;
 
                 if(url){
                     if(!logo){
                         logo=document.createElement('img');
                         logo.className='wcop-inv-logo';
                         logo.alt=nameInput?nameInput.value:'';
-                        seller.insertBefore(logo,seller.firstChild);
+                        wrap.appendChild(logo);
                     }
 
                     logo.onload=fitPreview;
@@ -1095,6 +1094,66 @@ final class WCOP_Invoice{
     }
 
     /**
+     * جدول اقلام فاکتور با چیدمان دوستونه (هر ردیف دو محصول) و تعداد در انتهای نام.
+     * جدول در حالت RTL از راست به چپ پر می‌شود.
+     */
+    private static function render_invoice_items_table(\WC_Order $order):void{
+        $items=[];
+
+        foreach($order->get_items('line_item') as $item){
+            if(!$item instanceof \WC_Order_Item_Product){
+                continue;
+            }
+
+            $items[]=[
+                'name'=>(string)$item->get_name(),
+                'quantity'=>max(1,(int)$item->get_quantity()),
+            ];
+        }
+
+        $rows=(int)ceil(count($items)/2);
+        ?>
+        <div class="wcop-inv-items" dir="rtl">
+            <table class="wcop-inv-items__table">
+                <thead>
+                    <tr>
+                        <th class="wcop-inv-items__index">ردیف</th>
+                        <th class="wcop-inv-items__name">محصول</th>
+                        <th class="wcop-inv-items__index">ردیف</th>
+                        <th class="wcop-inv-items__name">محصول</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if(empty($items)): ?>
+                    <tr>
+                        <td colspan="4" class="wcop-inv-items__empty">محصولی در این سفارش ثبت نشده است.</td>
+                    </tr>
+                    <?php else: ?>
+                        <?php for($row=0;$row<$rows;$row++): ?>
+                        <tr>
+                            <?php for($group=0;$group<2;$group++): ?>
+                                <?php $index=$row*2+$group; ?>
+                                <?php if(isset($items[$index])): ?>
+                                <td class="wcop-inv-items__index"><?php echo esc_html(WCOP_Helpers::persian_digits($index+1)); ?></td>
+                                <td class="wcop-inv-items__name">
+                                    <?php echo esc_html($items[$index]['name']); ?>
+                                    <span class="wcop-inv-items__qty">x<?php echo esc_html(WCOP_Helpers::persian_digits($items[$index]['quantity'])); ?></span>
+                                </td>
+                                <?php else: ?>
+                                <td class="wcop-inv-items__index"></td>
+                                <td class="wcop-inv-items__name"></td>
+                                <?php endif; ?>
+                            <?php endfor; ?>
+                        </tr>
+                        <?php endfor; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php
+    }
+
+    /**
      * یک فاکتور کامل؛ هر فاکتور در صفحه چاپ مستقل خودش قرار می‌گیرد.
      */
     private static function render_invoice(
@@ -1125,21 +1184,22 @@ final class WCOP_Invoice{
         $full_address=$address_parts?implode('، ',$address_parts):'—';
 
         $seller_phone_display=$seller_phone!==''?WCOP_Helpers::persian_digits($seller_phone):'';
+        $shipping_method=self::clean_part($order->get_shipping_method());
         ?>
         <section class="wcop-inv-page">
             <header class="wcop-inv-header">
-                <div class="wcop-inv-seller">
+                <div class="wcop-inv-seller-info">
+                    <div class="wcop-inv-seller-name"><?php echo esc_html($seller_name); ?></div>
+                    <div class="wcop-inv-seller-phone" <?php echo $seller_phone_display===''?'hidden':''; ?>>شماره تماس: <span dir="ltr"><?php echo esc_html($seller_phone_display); ?></span></div>
+                </div>
+
+                <div class="wcop-inv-logo-wrap">
                     <?php if($logo_html): ?>
                         <?php echo wp_kses_post($logo_html); ?>
                     <?php endif; ?>
-                    <div class="wcop-inv-seller-info">
-                        <div class="wcop-inv-seller-name"><?php echo esc_html($seller_name); ?></div>
-                        <div class="wcop-inv-seller-phone" <?php echo $seller_phone_display===''?'hidden':''; ?>>شماره تماس: <span dir="ltr"><?php echo esc_html($seller_phone_display); ?></span></div>
-                    </div>
                 </div>
 
-                <div class="wcop-inv-title">
-                    <div class="wcop-inv-title-text">فاکتور فروش</div>
+                <div class="wcop-inv-order-meta">
                     <div class="wcop-inv-meta">شماره سفارش: <?php echo esc_html($order_number); ?></div>
                     <?php if($date_display!==''): ?>
                     <div class="wcop-inv-meta">تاریخ: <?php echo esc_html($date_display); ?></div>
@@ -1147,7 +1207,11 @@ final class WCOP_Invoice{
                 </div>
             </header>
 
-            <div class="wcop-inv-customer">
+            <div class="wcop-inv-customer<?php echo $shipping_method!==''?' wcop-inv-customer--has-shipping':''; ?>">
+                <?php if($shipping_method!==''): ?>
+                <span class="wcop-inv-shipping-method"><?php echo esc_html($shipping_method); ?></span>
+                <?php endif; ?>
+
                 <div class="wcop-inv-customer-top">
                     <div class="wcop-inv-customer-field">
                         <span class="wcop-inv-customer-label">گیرنده:</span>
@@ -1164,13 +1228,7 @@ final class WCOP_Invoice{
                 </div>
             </div>
 
-            <?php
-            WCOP_Order_Items::render_items_table($order,[
-                'show_images'=>false,
-                'show_prices'=>false,
-                'wrapper_class'=>'wcop-order-items--invoice',
-            ]);
-            ?>
+            <?php self::render_invoice_items_table($order); ?>
 
             <div class="wcop-inv-summary">
                 <span>تعداد اقلام: <strong><?php echo esc_html(WCOP_Helpers::persian_digits($items_count)); ?></strong></span>
