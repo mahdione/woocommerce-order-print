@@ -26,7 +26,16 @@ final class WCOP_Admin{
         $bar->add_node(['id'=>'wcop-production','parent'=>'wcop-orders','title'=>'چاپ لیست تولید','href'=>admin_url('admin.php?page=wcop-production')]);
     }
     public function enqueue_assets($hook):void{
-        if(!in_array($hook,['toplevel_page_wcop-orders','wcop-orders_page_wcop-production'],true))return;
+        /*
+         * پسوند هوک زیرمنو در منوهای سفارشی با عنوان فارسی با اسلاگ والد
+         * یکسان نیست؛ بنابراین از پارامتر page استفاده می‌کنیم.
+         */
+        $page=isset($_GET['page'])&&is_string($_GET['page'])
+            ?sanitize_key(wp_unslash($_GET['page']))
+            :'';
+
+        if(!in_array($page,['wcop-orders','wcop-production'],true))return;
+
         wp_enqueue_style('wcop-admin',WCOP_URL.'assets/css/admin.css',[],WCOP_VERSION);
     }
     public function render_admin_page():void{

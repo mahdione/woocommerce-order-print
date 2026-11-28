@@ -148,5 +148,72 @@ final class WCOP_Helpers {
             $date->format('H:i')
         ];
     }
+
+    /**
+     * تبدیل تاریخ میلادی به شمسی (جلالی) بدون وابستگی به افزونه یا intl.
+     */
+    public static function gregorian_to_jalali(int $gy, int $gm, int $gd): array {
+        $g_d_m = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+
+        if ($gy > 1600) {
+            $jy = 979;
+            $gy -= 1600;
+        } else {
+            $jy = 0;
+            $gy -= 621;
+        }
+
+        $gy2 = ($gm > 2) ? ($gy + 1) : $gy;
+
+        $days = (365 * $gy)
+            + intdiv($gy2 + 3, 4)
+            - intdiv($gy2 + 99, 100)
+            + intdiv($gy2 + 399, 400)
+            - 80
+            + $gd
+            + $g_d_m[$gm - 1];
+
+        $jy += 33 * intdiv($days, 12053);
+        $days %= 12053;
+        $jy += 4 * intdiv($days, 1461);
+        $days %= 1461;
+
+        if ($days > 365) {
+            $jy += intdiv($days - 1, 365);
+            $days = ($days - 1) % 365;
+        }
+
+        if ($days < 186) {
+            $jm = 1 + intdiv($days, 31);
+            $jd = 1 + ($days % 31);
+        } else {
+            $jm = 7 + intdiv($days - 186, 30);
+            $jd = 1 + (($days - 186) % 30);
+        }
+
+        return [$jy, $jm, $jd];
+    }
+
+    /**
+     * تاریخ هدر فاکتور به‌صورت شمسی و ساعت به‌صورت 24 ساعته.
+     */
+    public static function format_order_date_jalali(WC_Order $order): array {
+        $date = $order->get_date_created();
+
+        if (!$date) {
+            return ['', ''];
+        }
+
+        [$jy, $jm, $jd] = self::gregorian_to_jalali(
+            (int) $date->format('Y'),
+            (int) $date->format('n'),
+            (int) $date->format('j')
+        );
+
+        return [
+            sprintf('%04d/%02d/%02d', $jy, $jm, $jd),
+            $date->format('H:i')
+        ];
+    }
 }
 }

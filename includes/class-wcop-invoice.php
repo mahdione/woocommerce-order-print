@@ -73,14 +73,19 @@ final class WCOP_Invoice{
     }
 
     public static function enqueue_assets($hook):void{
-        $pages=[
-            'wcop-orders_page_wcop-invoices',
-            'wcop-orders_page_wcop-invoice-settings',
-        ];
+        /*
+         * برای منوهای سفارشی با عنوان فارسی، پسوند هوک زیرمنو لزوماً برابر
+         * «wcop-orders_page_...» نیست. به همین دلیل صفحه را از query string
+         * تشخیص می‌دهیم تا استایل و اسکریپت‌ها همیشه روی صفحات خودمان لود شوند.
+         */
+        $page=isset($_GET['page'])&&is_string($_GET['page'])
+            ?sanitize_key(wp_unslash($_GET['page']))
+            :'';
 
-        if(!in_array($hook,$pages,true))return;
+        $is_invoices=$page==='wcop-invoices';
+        $is_settings=$page==='wcop-invoice-settings';
 
-        $is_settings=$hook==='wcop-orders_page_wcop-invoice-settings';
+        if(!$is_invoices&&!$is_settings)return;
 
         wp_enqueue_style('wcop-admin',WCOP_URL.'assets/css/admin.css',[],WCOP_VERSION);
 
@@ -216,16 +221,6 @@ final class WCOP_Invoice{
                 'css_var'=>'--wcop-row-padding',
                 'group'=>'table',
             ],
-            'summary'=>[
-                'label'=>'اندازه تعداد اقلام پایین فاکتور',
-                'unit'=>'px',
-                'min'=>6,
-                'max'=>20,
-                'step'=>0.5,
-                'default'=>9.5,
-                'css_var'=>'--wcop-summary-size',
-                'group'=>'summary',
-            ],
         ];
     }
 
@@ -235,7 +230,6 @@ final class WCOP_Invoice{
             'title'=>'مشخصات سفارش',
             'customer'=>'اطلاعات گیرنده',
             'table'=>'جدول اقلام',
-            'summary'=>'پاورقی',
         ];
     }
 
@@ -1177,13 +1171,15 @@ final class WCOP_Invoice{
     ):void{
         $party=self::party($order);
 
-        $date_info=WCOP_Helpers::format_order_date($order);
+        $date_info=WCOP_Helpers::format_order_date_jalali($order);
         $date=isset($date_info[0])?$date_info[0]:'';
         $time=isset($date_info[1])?$date_info[1]:'';
         $date_display=trim(WCOP_Helpers::persian_digits($date).($date&&$time?' '.WCOP_Helpers::persian_digits($time):''));
 
         $order_number=WCOP_Helpers::persian_digits($order->get_order_number());
-        $items_count=count($order->get_items('line_item'));
+        $order_edit_url=method_exists($order,'get_edit_order_url')
+            ?$order->get_edit_order_url()
+            :admin_url('post.php?post='.$order->get_id().'&action=edit');
 
         $name=$party['name']!==''?$party['name']:'ثبت نشده';
         $phone=$party['phone']!==''?WCOP_Helpers::persian_digits($party['phone']):'—';
@@ -1213,7 +1209,7 @@ final class WCOP_Invoice{
                 </div>
 
                 <div class="wcop-inv-order-meta">
-                    <div class="wcop-inv-meta">شماره سفارش: <?php echo esc_html($order_number); ?></div>
+                    <div class="wcop-inv-meta">شماره سفارش: <a class="wcop-inv-order-link" href="<?php echo esc_url($order_edit_url); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($order_number); ?></a></div>
                     <?php if($date_display!==''): ?>
                     <div class="wcop-inv-meta">تاریخ: <?php echo esc_html($date_display); ?></div>
                     <?php endif; ?>
@@ -1247,10 +1243,6 @@ final class WCOP_Invoice{
             </div>
 
             <?php self::render_invoice_items_table($order); ?>
-
-            <div class="wcop-inv-summary">
-                <span>تعداد اقلام: <strong><?php echo esc_html(WCOP_Helpers::persian_digits($items_count)); ?></strong></span>
-            </div>
         </section>
         <?php
     }
