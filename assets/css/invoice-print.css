@@ -45,15 +45,42 @@
 .wcop-inv-cut-icon{display:block;width:14px;height:14px;flex:0 0 auto}
 .wcop-inv-cut-dash{flex:1 1 auto;height:0;border-top:1.5px dashed #000}
 
-.wcop-inv-items__table{width:100%;border:1px solid #000!important;border-collapse:collapse!important;border-spacing:0!important;table-layout:fixed!important;background:#fff!important}
+.wcop-inv-items__table{
+    width:100%;
+    border-top:1px solid #000!important;
+    border-left:1px solid #000!important;
+    border-right:0!important;
+    border-bottom:0!important;
+    border-collapse:separate!important;
+    border-spacing:0!important;
+    table-layout:fixed!important;
+    background:#fff!important;
+}
 .wcop-inv-items__table th,
-.wcop-inv-items__table td{border:1px solid #000!important;padding:var(--wcop-row-padding,2px) 4px!important;text-align:right;vertical-align:middle;overflow-wrap:anywhere;color:#111;background:#fff;line-height:1.45}
-.wcop-inv-items__table th{font-size:var(--wcop-table-head-size,9.5px);background:#fff!important;color:#000!important;font-weight:700;text-align:center!important;border-bottom:2px solid #000!important}
+.wcop-inv-items__table td{
+    border:0!important;
+    border-right:1px solid #000!important;
+    border-bottom:1px solid #000!important;
+    padding:var(--wcop-row-padding,2px) 4px!important;
+    text-align:right;
+    vertical-align:middle;
+    overflow-wrap:anywhere;
+    color:#111;
+    background:#fff;
+    line-height:1.45;
+}
+.wcop-inv-items__table th{
+    font-size:var(--wcop-table-head-size,9.5px);
+    background:#fff!important;
+    color:#000!important;
+    font-weight:700;
+    text-align:center!important;
+    border-bottom:2px solid #000!important;
+}
 .wcop-inv-items__table td{font-size:var(--wcop-table-row-size,9.5px)}
 .wcop-inv-items__table .wcop-inv-items__index{width:7%;text-align:center!important;white-space:nowrap}
 .wcop-inv-items__table .wcop-inv-items__name{width:43%}
-.wcop-inv-items__table th:nth-child(2),
-.wcop-inv-items__table td:nth-child(2){border-left:2px solid #000!important}
+/* مرز بین دو گروه محصولات (ستون سوم) */
 .wcop-inv-items__table th:nth-child(3),
 .wcop-inv-items__table td:nth-child(3){border-right:2px solid #000!important}
 .wcop-inv-items__qty{font-weight:600;white-space:nowrap}
