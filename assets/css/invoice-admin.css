@@ -33,3 +33,21 @@
 .wcop-image-preview img{display:block;width:auto;height:auto;max-width:320px;max-height:120px;padding:4px;border:1px solid #c3c4c7;background:#fff}
 .wcop-image-actions{display:flex;align-items:center;gap:8px}
 .wcop-settings-hint{max-width:520px;margin:8px 0 0;color:#646970}
+
+/* صفحه تنظیمات و پیش‌نمایش زنده */
+.wcop-settings-layout{display:grid;grid-template-columns:minmax(360px,460px) minmax(0,1fr);gap:24px;align-items:start}
+.wcop-settings-wrap .wcop-settings-form{max-width:none;min-width:0}
+.wcop-preview-panel{position:sticky;top:46px;max-height:calc(100vh - 64px);overflow:auto;background:#fff;border:1px solid #c3c4c7;padding:12px;min-width:0}
+.wcop-preview-panel__head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid #dcdcde}
+.wcop-preview-panel__head h2{margin:0;font-size:14px}
+.wcop-preview-panel__head span{font-size:11px;color:#50575e}
+.wcop-preview-frame{background:#f0f0f1;border:1px solid #dcdcde;padding:10px;overflow:hidden;min-height:240px}
+.wcop-preview-canvas{position:relative;overflow:hidden;margin:0 auto;min-height:200px}
+.wcop-preview-canvas .wcop-inv-page{position:absolute;top:0;right:0;width:210mm;max-width:none;min-height:0;margin:0;padding:7mm;box-shadow:none;transform-origin:top right}
+.wcop-preview-panel .wcop-settings-hint{margin:10px 0 0}
+.wcop-size-table th{width:240px;font-weight:600}
+.wcop-size-input{width:82px;margin-inline-end:4px}
+.wcop-size-unit{color:#50575e;font-size:11px}
+.wcop-size-reset-row{margin:16px 0 0}
+@media (max-width:1280px){.wcop-settings-layout{grid-template-columns:1fr}.wcop-preview-panel{position:static;max-height:none;overflow:visible}}
+.wcop-preview-canvas a{pointer-events:none;color:inherit;text-decoration:none;cursor:default}

@@ -80,24 +80,230 @@ final class WCOP_Invoice{
 
         if(!in_array($hook,$pages,true))return;
 
+        $is_settings=$hook==='wcop-orders_page_wcop-invoice-settings';
+
         wp_enqueue_style('wcop-admin',WCOP_URL.'assets/css/admin.css',[],WCOP_VERSION);
+
+        if($is_settings){
+            wp_enqueue_style('wcop-invoice-print',WCOP_URL.'assets/css/invoice-print.css',[],WCOP_VERSION);
+        }
+
         wp_enqueue_style('wcop-invoice-admin',WCOP_URL.'assets/css/invoice-admin.css',['wcop-admin'],WCOP_VERSION);
         wp_enqueue_script('wcop-invoice-admin',WCOP_URL.'assets/js/invoice-admin.js',[],WCOP_VERSION,true);
 
-        if($hook==='wcop-orders_page_wcop-invoice-settings'){
+        if($is_settings){
             wp_enqueue_media();
         }
     }
 
     /* ---------------------------------------------------------------------
-     * تنظیمات سربرگ
+     * تنظیمات سربرگ و اندازه‌ها
      * ------------------------------------------------------------------ */
+
+    /**
+     * تعریف همه اندازه‌های قابل تنظیم فاکتور.
+     * کلیدها در آپشن ذخیره می‌شوند و مقدار هر کدام به یک متغیر CSS متصل است.
+     */
+    private static function size_definitions():array{
+        return [
+            'logo_height'=>[
+                'label'=>'ارتفاع تصویر سربرگ',
+                'unit'=>'mm',
+                'min'=>6,
+                'max'=>40,
+                'step'=>0.5,
+                'default'=>14,
+                'css_var'=>'--wcop-logo-height',
+                'group'=>'header',
+            ],
+            'seller_name'=>[
+                'label'=>'اندازه نام فروشنده',
+                'unit'=>'px',
+                'min'=>8,
+                'max'=>30,
+                'step'=>0.5,
+                'default'=>13,
+                'css_var'=>'--wcop-seller-name-size',
+                'group'=>'header',
+            ],
+            'seller_phone'=>[
+                'label'=>'اندازه شماره تماس فروشنده',
+                'unit'=>'px',
+                'min'=>6,
+                'max'=>24,
+                'step'=>0.5,
+                'default'=>9.5,
+                'css_var'=>'--wcop-seller-phone-size',
+                'group'=>'header',
+            ],
+            'title'=>[
+                'label'=>'اندازه عنوان «فاکتور فروش»',
+                'unit'=>'px',
+                'min'=>8,
+                'max'=>32,
+                'step'=>0.5,
+                'default'=>14,
+                'css_var'=>'--wcop-title-size',
+                'group'=>'title',
+            ],
+            'meta'=>[
+                'label'=>'اندازه شماره سفارش و تاریخ',
+                'unit'=>'px',
+                'min'=>6,
+                'max'=>20,
+                'step'=>0.5,
+                'default'=>9,
+                'css_var'=>'--wcop-meta-size',
+                'group'=>'title',
+            ],
+            'customer'=>[
+                'label'=>'اندازه نام و شماره تماس گیرنده',
+                'unit'=>'px',
+                'min'=>7,
+                'max'=>24,
+                'step'=>0.5,
+                'default'=>11,
+                'css_var'=>'--wcop-customer-size',
+                'group'=>'customer',
+            ],
+            'address'=>[
+                'label'=>'اندازه آدرس گیرنده',
+                'unit'=>'px',
+                'min'=>7,
+                'max'=>28,
+                'step'=>0.5,
+                'default'=>12,
+                'css_var'=>'--wcop-address-size',
+                'group'=>'customer',
+            ],
+            'customer_padding'=>[
+                'label'=>'فاصله داخلی باکس گیرنده',
+                'unit'=>'mm',
+                'min'=>0,
+                'max'=>10,
+                'step'=>0.5,
+                'default'=>2,
+                'css_var'=>'--wcop-customer-padding',
+                'group'=>'customer',
+            ],
+            'table_head'=>[
+                'label'=>'اندازه سربرگ جدول اقلام',
+                'unit'=>'px',
+                'min'=>6,
+                'max'=>20,
+                'step'=>0.5,
+                'default'=>9.5,
+                'css_var'=>'--wcop-table-head-size',
+                'group'=>'table',
+            ],
+            'table_row'=>[
+                'label'=>'اندازه متن ردیف‌های جدول',
+                'unit'=>'px',
+                'min'=>6,
+                'max'=>20,
+                'step'=>0.5,
+                'default'=>9.5,
+                'css_var'=>'--wcop-table-row-size',
+                'group'=>'table',
+            ],
+            'row_padding'=>[
+                'label'=>'فاصله عمودی داخل ردیف‌ها',
+                'unit'=>'px',
+                'min'=>0,
+                'max'=>12,
+                'step'=>0.5,
+                'default'=>2,
+                'css_var'=>'--wcop-row-padding',
+                'group'=>'table',
+            ],
+            'summary'=>[
+                'label'=>'اندازه تعداد اقلام پایین فاکتور',
+                'unit'=>'px',
+                'min'=>6,
+                'max'=>20,
+                'step'=>0.5,
+                'default'=>9.5,
+                'css_var'=>'--wcop-summary-size',
+                'group'=>'summary',
+            ],
+        ];
+    }
+
+    private static function size_groups():array{
+        return [
+            'header'=>'سربرگ فروشنده',
+            'title'=>'عنوان و مشخصات سفارش',
+            'customer'=>'اطلاعات گیرنده',
+            'table'=>'جدول اقلام',
+            'summary'=>'پاورقی',
+        ];
+    }
+
+    private static function default_sizes():array{
+        $sizes=[];
+
+        foreach(self::size_definitions() as $key=>$definition){
+            $sizes[$key]=$definition['default'];
+        }
+
+        return $sizes;
+    }
+
+    /**
+     * اعتبارسنجی و محدودکردن مقادیر اندازه‌ها به بازه مجاز.
+     */
+    private static function sanitize_sizes($input):array{
+        $input=is_array($input)?$input:[];
+        $sizes=[];
+
+        foreach(self::size_definitions() as $key=>$definition){
+            $value=isset($input[$key])&&is_scalar($input[$key])
+                ?(float)$input[$key]
+                :(float)$definition['default'];
+
+            $value=max((float)$definition['min'],min((float)$definition['max'],$value));
+
+            $step=(float)$definition['step'];
+
+            if($step>0){
+                $value=round($value/$step)*$step;
+            }
+
+            $sizes[$key]=round($value,1);
+        }
+
+        return $sizes;
+    }
+
+    /**
+     * تبدیل مقدار عددی به رشته همراه واحد (مثلاً 12px).
+     */
+    private static function size_value($value,string $unit=''):string{
+        $value=rtrim(rtrim(number_format((float)$value,1,'.',''),'0'),'.');
+
+        return ($value===''?'0':$value).$unit;
+    }
+
+    /**
+     * تولید اعلان‌های CSS برای تنظیمات اندازه.
+     */
+    private static function sizes_inline_style(array $sizes):string{
+        $declarations=[];
+
+        foreach(self::size_definitions() as $key=>$definition){
+            $value=isset($sizes[$key])?$sizes[$key]:$definition['default'];
+            $declarations[]=$definition['css_var'].':'.self::size_value($value,$definition['unit']);
+        }
+
+        return implode(';',$declarations);
+    }
 
     public static function get_settings():array{
         $defaults=[
             'image_id'=>0,
             'seller_name'=>'',
             'seller_phone'=>'',
+            'sizes'=>self::default_sizes(),
         ];
 
         $saved=get_option(self::OPTION,[]);
@@ -111,6 +317,7 @@ final class WCOP_Invoice{
         $settings['image_id']=absint($settings['image_id']);
         $settings['seller_name']=is_string($settings['seller_name'])?$settings['seller_name']:'';
         $settings['seller_phone']=is_string($settings['seller_phone'])?$settings['seller_phone']:'';
+        $settings['sizes']=self::sanitize_sizes($settings['sizes']);
 
         if($settings['image_id']&&!wp_attachment_is_image($settings['image_id'])){
             $settings['image_id']=0;
@@ -125,138 +332,362 @@ final class WCOP_Invoice{
         }
 
         $settings=self::get_settings();
+        $sizes=$settings['sizes'];
         $image_url=$settings['image_id']?wp_get_attachment_image_url($settings['image_id'],'medium'):'';
         $saved=isset($_GET['wcop_saved']);
+
+        $preview_orders=function_exists('wc_get_orders')?wc_get_orders([
+            'limit'=>1,
+            'orderby'=>'date',
+            'order'=>'DESC',
+            'return'=>'objects',
+            'status'=>array_keys(wc_get_order_statuses()),
+        ]):[];
+
+        $preview_order=!empty($preview_orders)&&$preview_orders[0] instanceof \WC_Order
+            ?$preview_orders[0]
+            :null;
+
+        $size_definitions=self::size_definitions();
+        $size_groups=self::size_groups();
         ?>
-        <div class="wrap wcop-wrap" dir="rtl">
-            <h1>تنظیمات سربرگ فاکتور</h1>
-            <p>اطلاعاتی که در این صفحه ذخیره می‌کنید، در بالای همه فاکتورهای چاپی نمایش داده می‌شود.</p>
+        <div class="wrap wcop-wrap wcop-settings-wrap" dir="rtl">
+            <h1>تنظیمات فاکتور</h1>
+            <p>اطلاعات فروشنده و اندازه اجزای فاکتور را تنظیم کنید. پیش‌نمایش با آخرین سفارش سایت ساخته می‌شود و تغییرات به‌صورت زنده اعمال می‌شوند.</p>
 
             <?php if($saved): ?>
-            <div class="notice notice-success is-dismissible"><p>تنظیمات سربرگ فاکتور ذخیره شد.</p></div>
+            <div class="notice notice-success is-dismissible"><p>تنظیمات فاکتور ذخیره و تأیید شد.</p></div>
             <?php endif; ?>
 
-            <form class="wcop-settings-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-                <input type="hidden" name="action" value="<?php echo esc_attr(self::SAVE_ACTION); ?>">
-                <?php wp_nonce_field(self::SAVE_ACTION,'wcop_settings_nonce'); ?>
+            <div class="wcop-settings-layout">
+                <form class="wcop-settings-form" id="wcop-settings-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                    <input type="hidden" name="action" value="<?php echo esc_attr(self::SAVE_ACTION); ?>">
+                    <?php wp_nonce_field(self::SAVE_ACTION,'wcop_settings_nonce'); ?>
 
-                <table class="form-table" role="presentation">
-                    <tbody>
-                        <tr>
-                            <th scope="row"><label for="wcop-seller-name">نام فروشنده</label></th>
-                            <td>
-                                <input
-                                    type="text"
-                                    class="regular-text"
-                                    id="wcop-seller-name"
-                                    name="wcop_seller_name"
-                                    value="<?php echo esc_attr($settings['seller_name']); ?>"
-                                    placeholder="مثلاً: فروشگاه نمونه"
-                                >
-                            </td>
-                        </tr>
+                    <h2>اطلاعات فروشنده</h2>
+                    <table class="form-table" role="presentation">
+                        <tbody>
+                            <tr>
+                                <th scope="row"><label for="wcop-seller-name">نام فروشنده</label></th>
+                                <td>
+                                    <input
+                                        type="text"
+                                        class="regular-text"
+                                        id="wcop-seller-name"
+                                        name="wcop_seller_name"
+                                        value="<?php echo esc_attr($settings['seller_name']); ?>"
+                                        placeholder="مثلاً: فروشگاه نمونه"
+                                    >
+                                </td>
+                            </tr>
 
-                        <tr>
-                            <th scope="row"><label for="wcop-seller-phone">شماره تماس فروشنده</label></th>
-                            <td>
-                                <input
-                                    type="text"
-                                    class="regular-text"
-                                    id="wcop-seller-phone"
-                                    name="wcop_seller_phone"
-                                    value="<?php echo esc_attr($settings['seller_phone']); ?>"
-                                    placeholder="مثلاً: ۰۲۱۱۲۳۴۵۶۷۸"
-                                    dir="ltr"
-                                >
-                            </td>
-                        </tr>
+                            <tr>
+                                <th scope="row"><label for="wcop-seller-phone">شماره تماس فروشنده</label></th>
+                                <td>
+                                    <input
+                                        type="text"
+                                        class="regular-text"
+                                        id="wcop-seller-phone"
+                                        name="wcop_seller_phone"
+                                        value="<?php echo esc_attr($settings['seller_phone']); ?>"
+                                        placeholder="مثلاً: ۰۲۱۱۲۳۴۵۶۷۸"
+                                        dir="ltr"
+                                    >
+                                </td>
+                            </tr>
 
-                        <tr>
-                            <th scope="row">تصویر سربرگ</th>
-                            <td>
-                                <input
-                                    type="hidden"
-                                    id="wcop-seller-image"
-                                    name="wcop_seller_image"
-                                    value="<?php echo esc_attr($settings['image_id']); ?>"
-                                >
+                            <tr>
+                                <th scope="row">تصویر سربرگ</th>
+                                <td>
+                                    <input
+                                        type="hidden"
+                                        id="wcop-seller-image"
+                                        name="wcop_seller_image"
+                                        value="<?php echo esc_attr($settings['image_id']); ?>"
+                                    >
 
-                                <div class="wcop-image-preview" id="wcop-image-preview">
-                                    <?php if($image_url): ?>
-                                    <img src="<?php echo esc_url($image_url); ?>" alt="<?php echo esc_attr($settings['seller_name']); ?>">
-                                    <?php endif; ?>
-                                </div>
+                                    <div class="wcop-image-preview" id="wcop-image-preview">
+                                        <?php if($image_url): ?>
+                                        <img src="<?php echo esc_url($image_url); ?>" alt="<?php echo esc_attr($settings['seller_name']); ?>">
+                                        <?php endif; ?>
+                                    </div>
 
-                                <div class="wcop-image-actions">
-                                    <button type="button" class="button" id="wcop-select-image">انتخاب تصویر</button>
-                                    <button type="button" class="button-link-delete" id="wcop-remove-image" <?php echo $settings['image_id']?'':'hidden'; ?>>حذف تصویر</button>
-                                </div>
+                                    <div class="wcop-image-actions">
+                                        <button type="button" class="button" id="wcop-select-image">انتخاب تصویر</button>
+                                        <button type="button" class="button-link-delete" id="wcop-remove-image" <?php echo $settings['image_id']?'':'hidden'; ?>>حذف تصویر</button>
+                                    </div>
 
-                                <p class="wcop-settings-hint">تصویر به‌صورت خودکار در سربرگ فاکتور و متناسب با ارتفاع چاپ می‌شود. تصویر با پس‌زمینه روشن مناسب‌تر است.</p>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                                    <p class="wcop-settings-hint">تصویر با پس‌زمینه روشن مناسب‌تر است. ارتفاع آن را می‌توانید از بخش «سربرگ فروشنده» تغییر دهید.</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
 
-                <?php submit_button('ذخیره تنظیمات'); ?>
-            </form>
+                    <p class="wcop-settings-hint">اندازه‌ها برای چاپ هستند. واحد پیکسل برای متن‌ها و میلی‌متر برای تصویر و فاصله‌هاست. تغییر هر مقدار بلافاصله در پیش‌نمایش دیده می‌شود.</p>
+
+                    <?php foreach($size_groups as $group_key=>$group_label): ?>
+                    <h2><?php echo esc_html($group_label); ?></h2>
+                    <table class="form-table wcop-size-table" role="presentation">
+                        <tbody>
+                            <?php foreach($size_definitions as $key=>$definition): ?>
+                                <?php if($definition['group']!==$group_key)continue; ?>
+                                <tr>
+                                    <th scope="row">
+                                        <label for="wcop-size-<?php echo esc_attr($key); ?>"><?php echo esc_html($definition['label']); ?></label>
+                                    </th>
+                                    <td>
+                                        <input
+                                            type="number"
+                                            class="small-text wcop-size-input"
+                                            id="wcop-size-<?php echo esc_attr($key); ?>"
+                                            name="wcop_sizes[<?php echo esc_attr($key); ?>]"
+                                            value="<?php echo esc_attr(self::size_value($sizes[$key])); ?>"
+                                            min="<?php echo esc_attr(self::size_value($definition['min'])); ?>"
+                                            max="<?php echo esc_attr(self::size_value($definition['max'])); ?>"
+                                            step="<?php echo esc_attr(self::size_value($definition['step'])); ?>"
+                                            data-css-var="<?php echo esc_attr($definition['css_var']); ?>"
+                                            data-unit="<?php echo esc_attr($definition['unit']); ?>"
+                                            data-default="<?php echo esc_attr(self::size_value($definition['default'])); ?>"
+                                        >
+                                        <span class="wcop-size-unit"><?php echo esc_html($definition['unit']); ?></span>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                    <?php endforeach; ?>
+
+                    <p class="wcop-size-reset-row">
+                        <button type="button" class="button" id="wcop-reset-sizes">بازنشانی اندازه‌ها به پیش‌فرض</button>
+                    </p>
+
+                    <?php submit_button('ذخیره و تأیید'); ?>
+                </form>
+
+                <div class="wcop-preview-panel">
+                    <div class="wcop-preview-panel__head">
+                        <h2>پیش‌نمایش زنده</h2>
+                        <?php if($preview_order): ?>
+                        <span>آخرین سفارش: #<?php echo esc_html(WCOP_Helpers::persian_digits($preview_order->get_order_number())); ?></span>
+                        <?php endif; ?>
+                    </div>
+
+                    <?php if($preview_order): ?>
+                    <div class="wcop-preview-frame" id="wcop-preview-frame">
+                        <div
+                            class="wcop-preview-canvas"
+                            id="wcop-preview-canvas"
+                            style="<?php echo esc_attr(self::sizes_inline_style($sizes)); ?>"
+                            data-site-name="<?php echo esc_attr(get_bloginfo('name')); ?>"
+                        >
+                            <?php self::render_invoice_preview($preview_order,$settings); ?>
+                        </div>
+                    </div>
+                    <p class="wcop-settings-hint">این پیش‌نمایش با آخرین سفارش سایت ساخته شده است. تا زمانی که دکمه «ذخیره و تأیید» را نزنید، تغییرات فقط در همین صفحه باقی می‌مانند.</p>
+                    <?php else: ?>
+                    <div class="notice notice-warning inline"><p>برای نمایش پیش‌نمایش، حداقل یک سفارش در سایت لازم است. تنظیمات را می‌توانید بدون پیش‌نمایش ذخیره کنید.</p></div>
+                    <?php endif; ?>
+                </div>
+            </div>
         </div>
 
         <script>
         document.addEventListener('DOMContentLoaded',function(){
-            var selectButton=document.getElementById('wcop-select-image');
-            var removeButton=document.getElementById('wcop-remove-image');
-            var input=document.getElementById('wcop-seller-image');
-            var preview=document.getElementById('wcop-image-preview');
+            var canvas=document.getElementById('wcop-preview-canvas');
+            var frame=document.getElementById('wcop-preview-frame');
+            var page=canvas?canvas.querySelector('.wcop-inv-page'):null;
+            var nameInput=document.getElementById('wcop-seller-name');
+            var phoneInput=document.getElementById('wcop-seller-phone');
 
-            if(!selectButton||!input||!preview||!window.wp||!wp.media)return;
-
-            var frame=null;
-
-            function renderPreview(url){
-                preview.innerHTML='';
-
-                if(url){
-                    var img=document.createElement('img');
-                    img.src=url;
-                    img.alt='';
-                    preview.appendChild(img);
-                }
-
-                if(removeButton){
-                    removeButton.hidden=!input.value;
-                }
-            }
-
-            selectButton.addEventListener('click',function(){
-                if(!frame){
-                    frame=wp.media({
-                        title:'انتخاب تصویر سربرگ فاکتور',
-                        button:{text:'استفاده از این تصویر'},
-                        multiple:false,
-                        library:{type:'image'}
-                    });
-
-                    frame.on('select',function(){
-                        var attachment=frame.state().get('selection').first().toJSON();
-                        input.value=attachment.id;
-                        renderPreview(attachment.url);
-                    });
-                }
-
-                frame.open();
-            });
-
-            if(removeButton){
-                removeButton.addEventListener('click',function(){
-                    input.value='';
-                    renderPreview('');
+            function toPersianDigits(value){
+                return String(value).replace(/\d/g,function(digit){
+                    return '۰۱۲۳۴۵۶۷۸۹'.charAt(Number(digit));
                 });
             }
 
-            // وضعیت دکمه حذف را با مقدار فعلی فیلد همگام کن.
-            if(removeButton){
-                removeButton.hidden=!input.value;
+            function fitPreview(){
+                if(!frame||!canvas||!page)return;
+
+                var available=frame.clientWidth-20;
+
+                if(available<=0)return;
+
+                var pageWidth=page.offsetWidth||794;
+                var scale=Math.min(1,available/pageWidth);
+
+                page.style.transformOrigin='top right';
+                page.style.transform='scale('+scale+')';
+                canvas.style.width=Math.round(pageWidth*scale)+'px';
+                canvas.style.height=Math.round(page.offsetHeight*scale)+'px';
+            }
+
+            function updateName(){
+                if(!canvas||!nameInput)return;
+
+                var name=canvas.querySelector('.wcop-inv-seller-name');
+
+                if(!name)return;
+
+                var value=nameInput.value.trim();
+
+                name.textContent=value!==''?value:(canvas.getAttribute('data-site-name')||'');
+                fitPreview();
+            }
+
+            function updatePhone(){
+                if(!canvas||!phoneInput)return;
+
+                var line=canvas.querySelector('.wcop-inv-seller-phone');
+
+                if(!line)return;
+
+                var value=phoneInput.value.trim();
+                line.hidden=value==='';
+
+                var number=line.querySelector('span');
+
+                if(number&&value!=='')number.textContent=toPersianDigits(value);
+
+                fitPreview();
+            }
+
+            function updateLogo(url){
+                if(!canvas)return;
+
+                var seller=canvas.querySelector('.wcop-inv-seller');
+                var logo=seller?seller.querySelector('.wcop-inv-logo'):null;
+
+                if(!seller)return;
+
+                if(url){
+                    if(!logo){
+                        logo=document.createElement('img');
+                        logo.className='wcop-inv-logo';
+                        logo.alt=nameInput?nameInput.value:'';
+                        seller.insertBefore(logo,seller.firstChild);
+                    }
+
+                    logo.onload=fitPreview;
+                    logo.src=url;
+                }else if(logo){
+                    logo.parentNode.removeChild(logo);
+                }
+
+                fitPreview();
+            }
+
+            if(nameInput){
+                nameInput.addEventListener('input',updateName);
+            }
+
+            if(phoneInput){
+                phoneInput.addEventListener('input',updatePhone);
+            }
+
+            document.querySelectorAll('.wcop-size-input').forEach(function(input){
+                input.addEventListener('input',function(){
+                    if(!canvas)return;
+
+                    var variable=input.getAttribute('data-css-var');
+                    var unit=input.getAttribute('data-unit')||'';
+                    var value=parseFloat(input.value);
+
+                    if(!variable||!isFinite(value))return;
+
+                    canvas.style.setProperty(variable,value+unit);
+                    fitPreview();
+                });
+            });
+
+            var resetButton=document.getElementById('wcop-reset-sizes');
+
+            if(resetButton){
+                resetButton.addEventListener('click',function(){
+                    document.querySelectorAll('.wcop-size-input').forEach(function(input){
+                        input.value=input.getAttribute('data-default');
+                        input.dispatchEvent(new Event('input',{bubbles:true}));
+                    });
+                });
+            }
+
+            var selectButton=document.getElementById('wcop-select-image');
+            var removeButton=document.getElementById('wcop-remove-image');
+            var imageInput=document.getElementById('wcop-seller-image');
+            var thumb=document.getElementById('wcop-image-preview');
+
+            if(selectButton&&imageInput&&thumb){
+                var framePicker=null;
+
+                function renderThumb(url){
+                    thumb.innerHTML='';
+
+                    if(url){
+                        var img=document.createElement('img');
+                        img.src=url;
+                        img.alt='';
+                        thumb.appendChild(img);
+                    }
+
+                    if(removeButton){
+                        removeButton.hidden=!imageInput.value;
+                    }
+                }
+
+                selectButton.addEventListener('click',function(){
+                    if(!window.wp||!wp.media)return;
+
+                    if(!framePicker){
+                        framePicker=wp.media({
+                            title:'انتخاب تصویر سربرگ فاکتور',
+                            button:{text:'استفاده از این تصویر'},
+                            multiple:false,
+                            library:{type:'image'}
+                        });
+
+                        framePicker.on('select',function(){
+                            var attachment=framePicker.state().get('selection').first().toJSON();
+                            imageInput.value=attachment.id;
+                            renderThumb(attachment.url);
+                            updateLogo(attachment.url);
+                        });
+                    }
+
+                    framePicker.open();
+                });
+
+                if(removeButton){
+                    removeButton.addEventListener('click',function(){
+                        imageInput.value='';
+                        renderThumb('');
+                        updateLogo('');
+                    });
+                }
+
+                if(removeButton){
+                    removeButton.hidden=!imageInput.value;
+                }
+            }
+
+            fitPreview();
+            window.addEventListener('resize',fitPreview);
+            window.addEventListener('load',fitPreview);
+
+            if(window.ResizeObserver&&frame){
+                var lastFrameWidth=0;
+                var frameObserver=new ResizeObserver(function(entries){
+                    var width=entries[0].contentRect.width;
+
+                    if(Math.abs(width-lastFrameWidth)>0.5){
+                        lastFrameWidth=width;
+                        fitPreview();
+                    }
+                });
+
+                frameObserver.observe(frame);
+            }
+
+            if(document.fonts&&document.fonts.ready){
+                document.fonts.ready.then(fitPreview);
             }
         });
         </script>
@@ -289,6 +720,9 @@ final class WCOP_Invoice{
             'seller_phone'=>isset($_POST['wcop_seller_phone'])
                 ?sanitize_text_field(wp_unslash($_POST['wcop_seller_phone']))
                 :'',
+            'sizes'=>self::sanitize_sizes(
+                isset($_POST['wcop_sizes'])?wp_unslash($_POST['wcop_sizes']):[]
+            ),
         ];
 
         update_option(self::OPTION,$settings,false);
@@ -571,6 +1005,24 @@ final class WCOP_Invoice{
         return trim((string)preg_replace('/\s+/u',' ',$value));
     }
 
+    /**
+     * پیش‌نمایش فاکتور برای صفحه تنظیمات (با تنظیمات ذخیره‌شده).
+     */
+    public static function render_invoice_preview(\WC_Order $order,array $settings):void{
+        $seller_name=$settings['seller_name']!==''?$settings['seller_name']:get_bloginfo('name');
+        $seller_phone=(string)$settings['seller_phone'];
+        $logo_html='';
+
+        if(!empty($settings['image_id'])){
+            $logo_html=(string)wp_get_attachment_image($settings['image_id'],'medium',false,[
+                'class'=>'wcop-inv-logo',
+                'alt'=>$seller_name,
+            ]);
+        }
+
+        self::render_invoice($order,$seller_name,$seller_phone,$logo_html);
+    }
+
     /* ---------------------------------------------------------------------
      * صفحه چاپ فاکتورها
      * ------------------------------------------------------------------ */
@@ -599,9 +1051,12 @@ final class WCOP_Invoice{
             <meta charset="<?php echo esc_attr(get_bloginfo('charset')); ?>">
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <title><?php echo esc_html('چاپ فاکتور سفارش‌ها | '.$site_name); ?></title>
+            <link rel="stylesheet" href="<?php echo esc_url(WCOP_URL.'assets/css/invoice-print.css?ver='.WCOP_VERSION); ?>">
             <style>
                 *{box-sizing:border-box}
                 html,body{margin:0;padding:0;background:#f0f0f1;color:#000;font-family:Estedad,Tahoma,Arial,sans-serif;font-size:12px}
+
+                .wcop-inv-page{<?php echo self::sizes_inline_style($settings['sizes']); ?>}
 
                 .wcop-inv-toolbar{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;margin:0 0 12px;background:#fff;border-bottom:1px solid #c3c4c7}
                 .wcop-inv-toolbar h1{font-size:15px;margin:0}
@@ -610,79 +1065,11 @@ final class WCOP_Invoice{
                 .wcop-inv-toolbar button{font:inherit;padding:7px 14px;border:1px solid #555;background:#f4f4f4;color:#000;cursor:pointer}
                 .wcop-inv-toolbar button:hover{background:#e9e9e9}
 
-                .wcop-inv-page{width:210mm;max-width:100%;min-height:280mm;margin:0 auto 12mm;padding:10mm 9mm;background:#fff;box-shadow:0 0 0 1px #dcdcde;break-inside:auto}
-
-                .wcop-inv-header{display:flex;justify-content:space-between;align-items:flex-start;gap:6mm;padding-bottom:3mm;margin-bottom:3mm;border-bottom:1.5px solid #000}
-                .wcop-inv-seller{display:flex;align-items:center;gap:3mm;min-width:0}
-                .wcop-inv-logo{display:block;width:auto;height:auto;max-width:42mm;max-height:16mm;object-fit:contain}
-                .wcop-inv-seller-name{font-size:15px;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
-                .wcop-inv-seller-phone{font-size:11px;margin-top:1mm;color:#222}
-
-                .wcop-inv-title{flex:0 0 auto;text-align:left}
-                .wcop-inv-title-text{font-size:16px;font-weight:700;line-height:1.4}
-                .wcop-inv-meta{font-size:10.5px;margin-top:1mm;white-space:nowrap}
-
-                .wcop-inv-customer{border:1px solid #000;padding:2.5mm 3mm;margin:0 0 3mm;background:#fff}
-                .wcop-inv-customer-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:2mm 10mm;font-size:13px;line-height:1.7}
-                .wcop-inv-customer-field{min-width:0;overflow-wrap:anywhere}
-                .wcop-inv-customer-label{font-weight:700}
-                .wcop-inv-customer-name{font-weight:600}
-                .wcop-inv-customer-phone{white-space:nowrap}
-                .wcop-inv-customer-address{margin-top:2mm;font-size:15px;line-height:1.9;overflow-wrap:anywhere}
-
-                /* همان دیزاین جدول اقلام سفارش در سایر بخش‌های پلاگین */
-                .wcop-order-items__table{width:100%;border:1px solid #000!important;border-collapse:collapse!important;border-spacing:0!important;table-layout:fixed!important;background:#fff!important}
-                .wcop-order-items__table th,.wcop-order-items__table td{border:1px solid #000!important;padding:7px 5px!important;text-align:right;vertical-align:middle;overflow-wrap:anywhere;color:#111;background:#fff;line-height:1.6}
-                .wcop-order-items__table th{background:#fff!important;color:#000!important;border-bottom:2px solid #000!important;font-weight:700}
-                .wcop-order-items__header--index{width:6%}
-                .wcop-order-items__header--product{width:44%}
-                .wcop-order-items__header--unit-price{width:16%}
-                .wcop-order-items__header--quantity{width:8%}
-                .wcop-order-items__header--total{width:26%}
-                .wcop-order-items__cell--index,.wcop-order-items__cell--quantity{text-align:center!important}
-                .wcop-order-items__product{display:flex;align-items:center;gap:8px;min-width:0}
-                .wcop-order-items__product--text{gap:0}
-                .wcop-order-items__product-name{min-width:0;overflow-wrap:anywhere}
-                .wcop-order-items__product-link{font-weight:600}
-                a.wcop-order-items__product-link{color:#111;text-decoration:none}
-                a.wcop-order-items__product-link:hover{text-decoration:underline}
-                .wcop-order-items__product-link--unavailable{color:#666}
-                .wcop-order-items__unit-price,.wcop-order-items__quantity{white-space:nowrap}
-                .wcop-order-items__empty{text-align:center!important;padding:20px!important}
-
-                /* جدول اقلام مخصوص فاکتور: سه ستون، بدون تصویر و قیمت */
-                .wcop-order-items--invoice .wcop-order-items__table th,
-                .wcop-order-items--invoice .wcop-order-items__table td{padding:4px 5px!important;line-height:1.5!important}
-                .wcop-order-items--invoice .wcop-order-items__header--index{width:7%}
-                .wcop-order-items--invoice .wcop-order-items__header--product{width:78%}
-                .wcop-order-items--invoice .wcop-order-items__header--quantity{width:15%}
-
-                .wcop-inv-summary{display:flex;justify-content:flex-start;align-items:center;gap:4mm;padding:1.5mm 2mm;font-size:10.5px}
-                .wcop-inv-summary span{white-space:nowrap}
-
                 @media print{
                     @page{size:A4 portrait;margin:7mm}
                     html,body{margin:0!important;padding:0!important;background:#fff!important}
-                    body{font-size:10px!important}
                     .wcop-inv-toolbar{display:none!important}
-                    .wcop-inv-page{width:auto!important;max-width:none!important;min-height:0!important;margin:0!important;padding:0!important;box-shadow:none!important;background:#fff!important}
                     .wcop-inv-page+.wcop-inv-page{break-before:page;page-break-before:always}
-                    .wcop-inv-header{padding-bottom:2mm!important;margin-bottom:2mm!important}
-                    .wcop-inv-logo{max-width:38mm!important;max-height:14mm!important}
-                    .wcop-inv-seller-name{font-size:13px!important}
-                    .wcop-inv-seller-phone{font-size:9.5px!important}
-                    .wcop-inv-title-text{font-size:14px!important}
-                    .wcop-inv-meta{font-size:9px!important}
-                    .wcop-inv-customer{padding:2mm 2.5mm!important;margin-bottom:2mm!important}
-                    .wcop-inv-customer-top{font-size:11px!important;gap:1.5mm 8mm!important;line-height:1.6!important}
-                    .wcop-inv-customer-address{font-size:12px!important;margin-top:1.5mm!important;line-height:1.8!important}
-                    .wcop-inv-summary{padding:1.2mm 2mm!important;font-size:9.5px!important}
-
-                    .wcop-inv-page .wcop-order-items__table thead{display:table-header-group}
-                    .wcop-inv-page .wcop-order-items__table th,.wcop-inv-page .wcop-order-items__table td{padding:2px 3px!important;font-size:9.5px!important;line-height:1.4!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-                    .wcop-inv-page .wcop-order-items__table th{background:#fff!important;color:#000!important;border-bottom:1.5px solid #000!important}
-                    .wcop-inv-page .wcop-order-items__row{break-inside:avoid;page-break-inside:avoid}
-                    .wcop-inv-page a.wcop-order-items__product-link{color:#000!important;text-decoration:none!important}
                 }
             </style>
         </head>
@@ -747,9 +1134,7 @@ final class WCOP_Invoice{
                     <?php endif; ?>
                     <div class="wcop-inv-seller-info">
                         <div class="wcop-inv-seller-name"><?php echo esc_html($seller_name); ?></div>
-                        <?php if($seller_phone_display!==''): ?>
-                        <div class="wcop-inv-seller-phone">شماره تماس: <span dir="ltr"><?php echo esc_html($seller_phone_display); ?></span></div>
-                        <?php endif; ?>
+                        <div class="wcop-inv-seller-phone" <?php echo $seller_phone_display===''?'hidden':''; ?>>شماره تماس: <span dir="ltr"><?php echo esc_html($seller_phone_display); ?></span></div>
                     </div>
                 </div>
 
