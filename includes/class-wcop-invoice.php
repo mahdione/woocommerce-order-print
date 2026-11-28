@@ -351,15 +351,22 @@ final class WCOP_Invoice{
         $size_groups=self::size_groups();
         ?>
         <div class="wrap wcop-wrap wcop-settings-wrap" dir="rtl">
-            <h1>تنظیمات فاکتور</h1>
-            <p>اطلاعات فروشنده و اندازه اجزای فاکتور را تنظیم کنید. پیش‌نمایش با آخرین سفارش سایت ساخته می‌شود و تغییرات به‌صورت زنده اعمال می‌شوند.</p>
+            <div class="wcop-settings-header">
+                <div class="wcop-settings-header__text">
+                    <h1>تنظیمات فاکتور</h1>
+                    <p>اطلاعات فروشنده و اندازه اجزای فاکتور را تنظیم کنید. پیش‌نمایش با آخرین سفارش سایت ساخته می‌شود و تغییرات به‌صورت زنده اعمال می‌شوند.</p>
+                </div>
+                <div class="wcop-settings-header__actions">
+                    <button type="submit" form="wcop-settings-form" class="button button-primary">ذخیره و تأیید</button>
+                </div>
+            </div>
 
             <?php if($saved): ?>
-            <div class="notice notice-success is-dismissible"><p>تنظیمات فاکتور ذخیره و تأیید شد.</p></div>
+            <div class="notice notice-success is-dismissible wcop-settings-notice"><p>تنظیمات فاکتور ذخیره و تأیید شد.</p></div>
             <?php endif; ?>
 
             <div class="wcop-settings-layout">
-                <form class="wcop-settings-form" id="wcop-settings-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <form class="wcop-settings-form wcop-settings-pane" id="wcop-settings-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                     <input type="hidden" name="action" value="<?php echo esc_attr(self::SAVE_ACTION); ?>">
                     <?php wp_nonce_field(self::SAVE_ACTION,'wcop_settings_nonce'); ?>
 
@@ -463,7 +470,7 @@ final class WCOP_Invoice{
                     <?php submit_button('ذخیره و تأیید'); ?>
                 </form>
 
-                <div class="wcop-preview-panel">
+                <div class="wcop-preview-panel wcop-preview-pane">
                     <div class="wcop-preview-panel__head">
                         <h2>پیش‌نمایش زنده</h2>
                         <?php if($preview_order): ?>
@@ -476,7 +483,6 @@ final class WCOP_Invoice{
                         <div
                             class="wcop-preview-canvas"
                             id="wcop-preview-canvas"
-                            style="<?php echo esc_attr(self::sizes_inline_style($sizes)); ?>"
                             data-site-name="<?php echo esc_attr(get_bloginfo('name')); ?>"
                         >
                             <?php self::render_invoice_preview($preview_order,$settings); ?>
@@ -585,7 +591,7 @@ final class WCOP_Invoice{
 
             document.querySelectorAll('.wcop-size-input').forEach(function(input){
                 input.addEventListener('input',function(){
-                    if(!canvas)return;
+                    if(!page)return;
 
                     var variable=input.getAttribute('data-css-var');
                     var unit=input.getAttribute('data-unit')||'';
@@ -593,7 +599,7 @@ final class WCOP_Invoice{
 
                     if(!variable||!isFinite(value))return;
 
-                    canvas.style.setProperty(variable,value+unit);
+                    page.style.setProperty(variable,value+unit);
                     fitPreview();
                 });
             });
@@ -1019,7 +1025,13 @@ final class WCOP_Invoice{
             ]);
         }
 
-        self::render_invoice($order,$seller_name,$seller_phone,$logo_html);
+        self::render_invoice(
+            $order,
+            $seller_name,
+            $seller_phone,
+            $logo_html,
+            self::sizes_inline_style($settings['sizes'])
+        );
     }
 
     /* ---------------------------------------------------------------------
@@ -1140,8 +1152,8 @@ final class WCOP_Invoice{
                                     <span class="wcop-inv-items__qty">x<?php echo esc_html(WCOP_Helpers::persian_digits($items[$index]['quantity'])); ?></span>
                                 </td>
                                 <?php else: ?>
-                                <td class="wcop-inv-items__index"></td>
-                                <td class="wcop-inv-items__name"></td>
+                                <td class="wcop-inv-items__index wcop-inv-items__empty-cell">&nbsp;</td>
+                                <td class="wcop-inv-items__name wcop-inv-items__empty-cell">&nbsp;</td>
                                 <?php endif; ?>
                             <?php endfor; ?>
                         </tr>
@@ -1160,7 +1172,8 @@ final class WCOP_Invoice{
         \WC_Order $order,
         string $seller_name,
         string $seller_phone,
-        string $logo_html
+        string $logo_html,
+        string $page_style = ''
     ):void{
         $party=self::party($order);
 
@@ -1186,7 +1199,7 @@ final class WCOP_Invoice{
         $seller_phone_display=$seller_phone!==''?WCOP_Helpers::persian_digits($seller_phone):'';
         $shipping_method=self::clean_part($order->get_shipping_method());
         ?>
-        <section class="wcop-inv-page">
+        <section class="wcop-inv-page"<?php echo $page_style!==''?' style="'.esc_attr($page_style).'"':''; ?>>
             <header class="wcop-inv-header">
                 <div class="wcop-inv-seller-info">
                     <div class="wcop-inv-seller-name"><?php echo esc_html($seller_name); ?></div>
@@ -1226,6 +1239,11 @@ final class WCOP_Invoice{
                     <span class="wcop-inv-customer-label">آدرس:</span>
                     <span class="wcop-inv-customer-address-text"><?php echo esc_html($full_address); ?></span>
                 </div>
+            </div>
+
+            <div class="wcop-inv-cut-line" aria-hidden="true">
+                <svg class="wcop-inv-cut-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><line x1="20" y1="4" x2="8.12" y2="15.88"></line><line x1="14.47" y1="14.48" x2="20" y2="20"></line><line x1="8.12" y1="8.12" x2="12" y2="12"></line></svg>
+                <span class="wcop-inv-cut-dash"></span>
             </div>
 
             <?php self::render_invoice_items_table($order); ?>

@@ -39,6 +39,10 @@
 .wcop-inv-customer-phone{white-space:nowrap}
 .wcop-inv-customer-address{margin-top:2mm;font-size:var(--wcop-address-size,12px);line-height:1.9;overflow-wrap:anywhere}
 
+.wcop-inv-cut-line{display:flex;align-items:center;gap:2mm;margin:0 0 2.5mm;color:#000;line-height:1}
+.wcop-inv-cut-icon{display:block;width:14px;height:14px;flex:0 0 auto}
+.wcop-inv-cut-dash{flex:1 1 auto;height:0;border-top:1.5px dashed #000}
+
 .wcop-inv-items__table{width:100%;border:1px solid #000!important;border-collapse:collapse!important;border-spacing:0!important;table-layout:fixed!important;background:#fff!important}
 .wcop-inv-items__table th,
 .wcop-inv-items__table td{border:1px solid #000!important;padding:var(--wcop-row-padding,2px) 4px!important;text-align:right;vertical-align:middle;overflow-wrap:anywhere;color:#111;background:#fff;line-height:1.45}
