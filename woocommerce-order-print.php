@@ -3,7 +3,7 @@
  * Plugin Name:       WooCommerce Order Print
  * Plugin URI:        https://github.com/mahdione/woocommerce-order-print
  * Description:       گزارش و چاپ سفارش‌های ووکامرس، لیست تجمیعی تولید، اقلام هر سفارش و فاکتور فروش با سربرگ قابل تنظیم.
- * Version:           1.4.7
+ * Version:           1.4.8
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Requires Plugins:  woocommerce
@@ -16,7 +16,7 @@
 
 defined('ABSPATH') || exit;
 
-define('WCOP_VERSION', '1.4.7');
+define('WCOP_VERSION', '1.4.8');
 define('WCOP_PATH', plugin_dir_path(__FILE__));
 define('WCOP_URL', plugin_dir_url(__FILE__));
 

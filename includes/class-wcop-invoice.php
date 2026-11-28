@@ -504,6 +504,17 @@ final class WCOP_Invoice{
                 });
             }
 
+            function normalizeTel(value){
+                var latin=String(value)
+                    .replace(/[۰-۹]/g,function(digit){return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit));})
+                    .replace(/[٠-٩]/g,function(digit){return String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit));});
+
+                var hasPlus=latin.trim().charAt(0)==='+';
+                var digits=latin.replace(/\D/g,'');
+
+                return digits!==''?(hasPlus?'+':'')+digits:'';
+            }
+
             function fitPreview(){
                 if(!frame||!canvas||!page)return;
 
@@ -543,9 +554,22 @@ final class WCOP_Invoice{
                 var value=phoneInput.value.trim();
                 line.hidden=value==='';
 
-                var number=line.querySelector('span');
+                var number=line.querySelector('.wcop-inv-seller-phone-number')||line.querySelector('span');
+                var link=number?number.querySelector('.wcop-inv-phone-link'):null;
 
-                if(number&&value!=='')number.textContent=toPersianDigits(value);
+                if(link){
+                    link.textContent=value!==''?toPersianDigits(value):'';
+
+                    var tel=normalizeTel(value);
+
+                    if(tel!==''){
+                        link.href='tel:'+tel;
+                    }else{
+                        link.removeAttribute('href');
+                    }
+                }else if(number){
+                    number.textContent=value!==''?toPersianDigits(value):'';
+                }
 
                 fitPreview();
             }
@@ -1174,7 +1198,15 @@ final class WCOP_Invoice{
         $date_info=WCOP_Helpers::format_order_date_jalali($order);
         $date=isset($date_info[0])?$date_info[0]:'';
         $time=isset($date_info[1])?$date_info[1]:'';
-        $date_display=trim(WCOP_Helpers::persian_digits($date).($date&&$time?' '.WCOP_Helpers::persian_digits($time):''));
+        $date_display='';
+
+        if($date!==''){
+            $date_display=WCOP_Helpers::persian_digits($date);
+
+            if($time!==''){
+                $date_display.=' | '.WCOP_Helpers::persian_digits($time);
+            }
+        }
 
         $order_number=WCOP_Helpers::persian_digits($order->get_order_number());
         $order_edit_url=method_exists($order,'get_edit_order_url')
@@ -1183,6 +1215,7 @@ final class WCOP_Invoice{
 
         $name=$party['name']!==''?$party['name']:'ثبت نشده';
         $phone=$party['phone']!==''?WCOP_Helpers::persian_digits($party['phone']):'—';
+        $customer_phone_link=WCOP_Helpers::phone_href($party['phone']);
 
         $address_parts=array_filter([
             $party['state'],
@@ -1193,13 +1226,20 @@ final class WCOP_Invoice{
         $full_address=$address_parts?implode('، ',$address_parts):'—';
 
         $seller_phone_display=$seller_phone!==''?WCOP_Helpers::persian_digits($seller_phone):'';
+        $seller_phone_link=WCOP_Helpers::phone_href($seller_phone);
         $shipping_method=self::clean_part($order->get_shipping_method());
         ?>
         <section class="wcop-inv-page"<?php echo $page_style!==''?' style="'.esc_attr($page_style).'"':''; ?>>
             <header class="wcop-inv-header">
                 <div class="wcop-inv-seller-info">
                     <div class="wcop-inv-seller-name"><?php echo esc_html($seller_name); ?></div>
-                    <div class="wcop-inv-seller-phone" <?php echo $seller_phone_display===''?'hidden':''; ?>>شماره تماس: <span dir="ltr"><?php echo esc_html($seller_phone_display); ?></span></div>
+                    <div class="wcop-inv-seller-phone" <?php echo $seller_phone_display===''?'hidden':''; ?>>شماره تماس: <span dir="ltr" class="wcop-inv-seller-phone-number">
+                        <?php if($seller_phone_link!==''): ?>
+                        <a class="wcop-inv-phone-link" href="<?php echo esc_url($seller_phone_link); ?>"><?php echo esc_html($seller_phone_display); ?></a>
+                        <?php else: ?>
+                        <?php echo esc_html($seller_phone_display); ?>
+                        <?php endif; ?>
+                    </span></div>
                 </div>
 
                 <div class="wcop-inv-logo-wrap">
@@ -1228,7 +1268,13 @@ final class WCOP_Invoice{
                     </div>
                     <div class="wcop-inv-customer-field">
                         <span class="wcop-inv-customer-label">شماره تماس:</span>
-                        <span class="wcop-inv-customer-phone" dir="auto"><?php echo esc_html($phone); ?></span>
+                        <span class="wcop-inv-customer-phone" dir="auto">
+                            <?php if($customer_phone_link!==''): ?>
+                            <a class="wcop-inv-phone-link" href="<?php echo esc_url($customer_phone_link); ?>"><?php echo esc_html($phone); ?></a>
+                            <?php else: ?>
+                            <?php echo esc_html($phone); ?>
+                            <?php endif; ?>
+                        </span>
                     </div>
                 </div>
                 <div class="wcop-inv-customer-address">

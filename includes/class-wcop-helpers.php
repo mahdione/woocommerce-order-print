@@ -10,6 +10,38 @@ final class WCOP_Helpers {
         ]);
     }
 
+    /**
+     * تبدیل ارقام فارسی/عربی به لاتین برای استفاده در لینک tel.
+     */
+    public static function latin_digits($value): string {
+        return strtr((string) $value, [
+            '۰'=>'0','۱'=>'1','۲'=>'2','۳'=>'3','۴'=>'4',
+            '۵'=>'5','۶'=>'6','۷'=>'7','۸'=>'8','۹'=>'9',
+            '٠'=>'0','١'=>'1','٢'=>'2','٣'=>'3','٤'=>'4',
+            '٥'=>'5','٦'=>'6','٧'=>'7','٨'=>'8','٩'=>'9'
+        ]);
+    }
+
+    /**
+     * ساخت لینک tel از شماره تماس؛ فاصله، خط تیره و پرانتز حذف می‌شود.
+     */
+    public static function phone_href($phone): string {
+        $phone = trim(self::latin_digits((string) $phone));
+
+        if ($phone === '') {
+            return '';
+        }
+
+        $has_plus = substr($phone, 0, 1) === '+';
+        $digits = preg_replace('/\D+/', '', $phone);
+
+        if ($digits === '') {
+            return '';
+        }
+
+        return 'tel:' . ($has_plus ? '+' : '') . $digits;
+    }
+
     public static function sanitize_date($value): string {
         $value = sanitize_text_field(wp_unslash((string) $value));
 

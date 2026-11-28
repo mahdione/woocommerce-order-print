@@ -29,6 +29,8 @@
 .wcop-inv-order-meta{min-width:0;text-align:left}
 .wcop-inv-order-link{color:inherit;text-decoration:none}
 .wcop-inv-order-link:hover{text-decoration:underline}
+.wcop-inv-phone-link{color:inherit;text-decoration:none}
+.wcop-inv-phone-link:hover{text-decoration:underline}
 .wcop-inv-meta{font-size:var(--wcop-meta-size,9px);margin-top:1mm;white-space:nowrap}
 
 .wcop-inv-customer{position:relative;border:1px solid #000;padding:var(--wcop-customer-padding,2mm) 3mm;margin:0 0 3mm;background:#fff}
@@ -94,4 +96,5 @@
     .wcop-inv-page .wcop-inv-items__table th,
     .wcop-inv-page .wcop-inv-items__table td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .wcop-inv-page .wcop-inv-order-link{color:#000!important;text-decoration:none!important}
+    .wcop-inv-page .wcop-inv-phone-link{color:#000!important;text-decoration:none!important}
 }
