@@ -131,16 +131,33 @@ final class WCOP_Order_Items{
      *
      * Displays:
      * - Row number
-     * - Product thumbnail
+     * - Product thumbnail (optional)
      * - Product name with link
-     * - Unit price at order time
+     * - Unit price at order time (optional)
      * - Quantity
-     * - Line total
+     * - Line total (optional)
+     *
+     * @param array $args {
+     *     @type bool   $show_images   نمایش تصویر محصول. پیش‌فرض true.
+     *     @type bool   $show_prices   نمایش قیمت واحد و جمع ردیف. پیش‌فرض true.
+     *     @type string $wrapper_class کلاس اضافی برای عنصر والد.
+     * }
      */
-    public static function render_items_table(WC_Order $order):void{
+    public static function render_items_table(WC_Order $order,array $args=[]):void{
+        $args=wp_parse_args($args,[
+            'show_images'=>true,
+            'show_prices'=>true,
+            'wrapper_class'=>'',
+        ]);
+
+        $show_images=(bool)$args['show_images'];
+        $show_prices=(bool)$args['show_prices'];
+        $wrapper_class=trim((string)$args['wrapper_class']);
+        $columns=3+($show_prices?2:0);
+
         $items=$order->get_items('line_item');
         ?>
-        <div class="wcop-order-items" dir="rtl">
+        <div class="wcop-order-items<?php echo $wrapper_class!==''?' '.esc_attr($wrapper_class):''; ?>" dir="rtl">
 
             <table class="wcop-order-items__table">
 
@@ -156,17 +173,21 @@ final class WCOP_Order_Items{
                             <?php echo esc_html__('محصول','woocommerce-order-print'); ?>
                         </th>
 
+                        <?php if($show_prices): ?>
                         <th class="wcop-order-items__header wcop-order-items__header--unit-price">
                             <?php echo esc_html__('قیمت واحد','woocommerce-order-print'); ?>
                         </th>
+                        <?php endif; ?>
 
                         <th class="wcop-order-items__header wcop-order-items__header--quantity">
                             <?php echo esc_html__('تعداد','woocommerce-order-print'); ?>
                         </th>
 
+                        <?php if($show_prices): ?>
                         <th class="wcop-order-items__header wcop-order-items__header--total">
                             <?php echo esc_html__('جمع','woocommerce-order-print'); ?>
                         </th>
+                        <?php endif; ?>
 
                     </tr>
 
@@ -177,7 +198,7 @@ final class WCOP_Order_Items{
                     <?php if(empty($items)): ?>
 
                     <tr>
-                        <td colspan="5" class="wcop-order-items__empty">محصولی در این سفارش ثبت نشده است.</td>
+                        <td colspan="<?php echo esc_attr($columns); ?>" class="wcop-order-items__empty">محصولی در این سفارش ثبت نشده است.</td>
                     </tr>
 
                     <?php
@@ -227,7 +248,7 @@ final class WCOP_Order_Items{
 
                             $image_html='';
 
-                            if($product){
+                            if($show_images&&$product){
                                 $image_id=(int)$product->get_image_id();
 
                                 if($image_id){
@@ -263,8 +284,9 @@ final class WCOP_Order_Items{
                                     data-label="<?php echo esc_attr__('محصول','woocommerce-order-print'); ?>"
                                 >
 
-                                    <div class="wcop-order-items__product">
+                                    <div class="wcop-order-items__product<?php echo $show_images?'':' wcop-order-items__product--text'; ?>">
 
+                                        <?php if($show_images): ?>
                                         <div class="wcop-order-items__product-image-wrapper">
 
                                             <?php if($image_html): ?>
@@ -272,6 +294,7 @@ final class WCOP_Order_Items{
                                             <?php endif; ?>
 
                                         </div>
+                                        <?php endif; ?>
 
                                         <div class="wcop-order-items__product-name">
 
@@ -292,6 +315,7 @@ final class WCOP_Order_Items{
 
                                 </td>
 
+                                <?php if($show_prices): ?>
                                 <td
                                     class="wcop-order-items__cell wcop-order-items__cell--unit-price"
                                     data-label="<?php echo esc_attr__('قیمت واحد','woocommerce-order-print'); ?>"
@@ -300,6 +324,7 @@ final class WCOP_Order_Items{
                                         <?php echo wp_kses_post(self::format_money($unit_price,$order)); ?>
                                     </span>
                                 </td>
+                                <?php endif; ?>
 
                                 <td
                                     class="wcop-order-items__cell wcop-order-items__cell--quantity"
@@ -310,6 +335,7 @@ final class WCOP_Order_Items{
                                     </span>
                                 </td>
 
+                                <?php if($show_prices): ?>
                                 <td
                                     class="wcop-order-items__cell wcop-order-items__cell--total"
                                     data-label="<?php echo esc_attr__('جمع','woocommerce-order-print'); ?>"
@@ -318,6 +344,7 @@ final class WCOP_Order_Items{
                                         <?php echo wp_kses_post(self::format_money($line_total,$order)); ?>
                                     </span>
                                 </td>
+                                <?php endif; ?>
 
                             </tr>
 

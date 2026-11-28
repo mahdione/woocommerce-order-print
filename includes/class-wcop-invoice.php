@@ -383,7 +383,7 @@ final class WCOP_Invoice{
                     <?php wp_nonce_field(self::PRINT_ACTION,'wcop_invoices_nonce'); ?>
 
                     <div class="wcop-invoices-toolbar">
-                        <span class="wcop-selected-counter">تعداد انتخاب‌شده: <strong id="wcop-selected-count">۰</strong></span>
+                        <span class="wcop-selected-counter">تعداد انتخاب‌شده: <strong id="wcop-selected-count"><?php echo esc_html(WCOP_Helpers::persian_digits(count($orders))); ?></strong></span>
                         <button class="button button-primary" type="submit">چاپ فاکتورهای انتخاب‌شده</button>
                     </div>
 
@@ -391,7 +391,7 @@ final class WCOP_Invoice{
                         <table class="wcop-table wcop-invoices-table">
                             <thead>
                                 <tr>
-                                    <th class="wcop-inv-check"><input type="checkbox" id="wcop-select-all" aria-label="انتخاب همه سفارش‌ها"></th>
+                                    <th class="wcop-inv-check"><input type="checkbox" id="wcop-select-all" aria-label="انتخاب همه سفارش‌ها" checked></th>
                                     <th class="wcop-inv-number">ردیف</th>
                                     <th class="wcop-inv-order">شماره سفارش</th>
                                     <th class="wcop-inv-date">تاریخ</th>
@@ -424,7 +424,7 @@ final class WCOP_Invoice{
                                     ],static fn($part)=>$part!==''));
                                     ?>
                                     <tr class="wcop-invoice-row">
-                                        <td class="wcop-inv-check"><input type="checkbox" name="wcop_order_ids[]" value="<?php echo esc_attr($order->get_id()); ?>" aria-label="انتخاب سفارش <?php echo esc_attr($order->get_order_number()); ?>"></td>
+                                        <td class="wcop-inv-check"><input type="checkbox" name="wcop_order_ids[]" value="<?php echo esc_attr($order->get_id()); ?>" aria-label="انتخاب سفارش <?php echo esc_attr($order->get_order_number()); ?>" checked></td>
 
                                         <td class="wcop-inv-number"><?php echo esc_html(WCOP_Helpers::persian_digits($row_number)); ?></td>
 
@@ -622,15 +622,18 @@ final class WCOP_Invoice{
                 .wcop-inv-title-text{font-size:16px;font-weight:700;line-height:1.4}
                 .wcop-inv-meta{font-size:10.5px;margin-top:1mm;white-space:nowrap}
 
-                .wcop-inv-receiver{width:100%;border:1px solid #000;border-collapse:collapse;border-spacing:0;table-layout:fixed;margin:0 0 3mm;background:#fff}
-                .wcop-inv-receiver th,.wcop-inv-receiver td{border:1px solid #000;padding:1.6mm 2mm;font-size:11px;line-height:1.6;text-align:right;vertical-align:top;overflow-wrap:anywhere}
-                .wcop-inv-receiver th{background:#f2f2f2;font-weight:700;white-space:nowrap}
+                .wcop-inv-customer{border:1px solid #000;padding:2.5mm 3mm;margin:0 0 3mm;background:#fff}
+                .wcop-inv-customer-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:2mm 10mm;font-size:13px;line-height:1.7}
+                .wcop-inv-customer-field{min-width:0;overflow-wrap:anywhere}
+                .wcop-inv-customer-label{font-weight:700}
+                .wcop-inv-customer-name{font-weight:600}
+                .wcop-inv-customer-phone{white-space:nowrap}
+                .wcop-inv-customer-address{margin-top:2mm;font-size:15px;line-height:1.9;overflow-wrap:anywhere}
 
                 /* همان دیزاین جدول اقلام سفارش در سایر بخش‌های پلاگین */
                 .wcop-order-items__table{width:100%;border:1px solid #000!important;border-collapse:collapse!important;border-spacing:0!important;table-layout:fixed!important;background:#fff!important}
                 .wcop-order-items__table th,.wcop-order-items__table td{border:1px solid #000!important;padding:7px 5px!important;text-align:right;vertical-align:middle;overflow-wrap:anywhere;color:#111;background:#fff;line-height:1.6}
-                .wcop-order-items__table th{background:#B5474B!important;color:#fff!important;border-bottom:2px solid #000!important;font-weight:700}
-                .wcop-order-items__row:nth-child(even) td{background:#fafafa}
+                .wcop-order-items__table th{background:#fff!important;color:#000!important;border-bottom:2px solid #000!important;font-weight:700}
                 .wcop-order-items__header--index{width:6%}
                 .wcop-order-items__header--product{width:44%}
                 .wcop-order-items__header--unit-price{width:16%}
@@ -638,8 +641,7 @@ final class WCOP_Invoice{
                 .wcop-order-items__header--total{width:26%}
                 .wcop-order-items__cell--index,.wcop-order-items__cell--quantity{text-align:center!important}
                 .wcop-order-items__product{display:flex;align-items:center;gap:8px;min-width:0}
-                .wcop-order-items__product-image-wrapper{flex:0 0 40px;width:40px;height:40px;border:1px solid #ccc;background:#f4f4f4;display:flex;align-items:center;justify-content:center;overflow:hidden}
-                .wcop-order-items__product-image{width:40px!important;height:40px!important;object-fit:cover;display:block;margin:0}
+                .wcop-order-items__product--text{gap:0}
                 .wcop-order-items__product-name{min-width:0;overflow-wrap:anywhere}
                 .wcop-order-items__product-link{font-weight:600}
                 a.wcop-order-items__product-link{color:#111;text-decoration:none}
@@ -648,7 +650,14 @@ final class WCOP_Invoice{
                 .wcop-order-items__unit-price,.wcop-order-items__quantity{white-space:nowrap}
                 .wcop-order-items__empty{text-align:center!important;padding:20px!important}
 
-                .wcop-inv-summary{display:flex;justify-content:space-between;align-items:center;gap:4mm;border:1px solid #000;border-top:0;padding:2mm 3mm;font-size:11px}
+                /* جدول اقلام مخصوص فاکتور: سه ستون، بدون تصویر و قیمت */
+                .wcop-order-items--invoice .wcop-order-items__table th,
+                .wcop-order-items--invoice .wcop-order-items__table td{padding:4px 5px!important;line-height:1.5!important}
+                .wcop-order-items--invoice .wcop-order-items__header--index{width:7%}
+                .wcop-order-items--invoice .wcop-order-items__header--product{width:78%}
+                .wcop-order-items--invoice .wcop-order-items__header--quantity{width:15%}
+
+                .wcop-inv-summary{display:flex;justify-content:flex-start;align-items:center;gap:4mm;padding:1.5mm 2mm;font-size:10.5px}
                 .wcop-inv-summary span{white-space:nowrap}
 
                 @media print{
@@ -664,16 +673,15 @@ final class WCOP_Invoice{
                     .wcop-inv-seller-phone{font-size:9.5px!important}
                     .wcop-inv-title-text{font-size:14px!important}
                     .wcop-inv-meta{font-size:9px!important}
-                    .wcop-inv-receiver{margin-bottom:2mm!important}
-                    .wcop-inv-receiver th,.wcop-inv-receiver td{padding:1.2mm 1.5mm!important;font-size:9.5px!important;line-height:1.5!important}
+                    .wcop-inv-customer{padding:2mm 2.5mm!important;margin-bottom:2mm!important}
+                    .wcop-inv-customer-top{font-size:11px!important;gap:1.5mm 8mm!important;line-height:1.6!important}
+                    .wcop-inv-customer-address{font-size:12px!important;margin-top:1.5mm!important;line-height:1.8!important}
                     .wcop-inv-summary{padding:1.2mm 2mm!important;font-size:9.5px!important}
 
                     .wcop-inv-page .wcop-order-items__table thead{display:table-header-group}
-                    .wcop-inv-page .wcop-order-items__table th,.wcop-inv-page .wcop-order-items__table td{padding:3px 2px!important;font-size:9px!important;line-height:1.4!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-                    .wcop-inv-page .wcop-order-items__table th{background:#B5474B!important;color:#fff!important;border-bottom:2px solid #000!important}
+                    .wcop-inv-page .wcop-order-items__table th,.wcop-inv-page .wcop-order-items__table td{padding:2px 3px!important;font-size:9.5px!important;line-height:1.4!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+                    .wcop-inv-page .wcop-order-items__table th{background:#fff!important;color:#000!important;border-bottom:1.5px solid #000!important}
                     .wcop-inv-page .wcop-order-items__row{break-inside:avoid;page-break-inside:avoid}
-                    .wcop-inv-page .wcop-order-items__product-image-wrapper{flex-basis:32px;width:32px;height:32px}
-                    .wcop-inv-page .wcop-order-items__product-image{width:32px!important;height:32px!important}
                     .wcop-inv-page a.wcop-order-items__product-link{color:#000!important;text-decoration:none!important}
                 }
             </style>
@@ -719,10 +727,16 @@ final class WCOP_Invoice{
         $items_count=count($order->get_items('line_item'));
 
         $name=$party['name']!==''?$party['name']:'ثبت نشده';
-        $state=$party['state']!==''?$party['state']:'—';
-        $city=$party['city']!==''?$party['city']:'—';
-        $address=$party['address']!==''?$party['address']:'—';
         $phone=$party['phone']!==''?WCOP_Helpers::persian_digits($party['phone']):'—';
+
+        $address_parts=array_filter([
+            $party['state'],
+            $party['city'],
+            $party['address'],
+        ],static fn($part)=>$part!=='');
+
+        $full_address=$address_parts?implode('، ',$address_parts):'—';
+
         $seller_phone_display=$seller_phone!==''?WCOP_Helpers::persian_digits($seller_phone):'';
         ?>
         <section class="wcop-inv-page">
@@ -748,38 +762,33 @@ final class WCOP_Invoice{
                 </div>
             </header>
 
-            <table class="wcop-inv-receiver">
-                <colgroup>
-                    <col style="width:18mm">
-                    <col>
-                    <col style="width:22mm">
-                    <col>
-                </colgroup>
-                <tbody>
-                    <tr>
-                        <th scope="row">گیرنده</th>
-                        <td><?php echo esc_html($name); ?></td>
-                        <th scope="row">شماره تماس</th>
-                        <td dir="auto" style="text-align:right"><?php echo esc_html($phone); ?></td>
-                    </tr>
-                    <tr>
-                        <th scope="row">استان</th>
-                        <td><?php echo esc_html($state); ?></td>
-                        <th scope="row">شهرستان</th>
-                        <td><?php echo esc_html($city); ?></td>
-                    </tr>
-                    <tr>
-                        <th scope="row">آدرس</th>
-                        <td colspan="3"><?php echo esc_html($address); ?></td>
-                    </tr>
-                </tbody>
-            </table>
+            <div class="wcop-inv-customer">
+                <div class="wcop-inv-customer-top">
+                    <div class="wcop-inv-customer-field">
+                        <span class="wcop-inv-customer-label">گیرنده:</span>
+                        <span class="wcop-inv-customer-name"><?php echo esc_html($name); ?></span>
+                    </div>
+                    <div class="wcop-inv-customer-field">
+                        <span class="wcop-inv-customer-label">شماره تماس:</span>
+                        <span class="wcop-inv-customer-phone" dir="auto"><?php echo esc_html($phone); ?></span>
+                    </div>
+                </div>
+                <div class="wcop-inv-customer-address">
+                    <span class="wcop-inv-customer-label">آدرس:</span>
+                    <span class="wcop-inv-customer-address-text"><?php echo esc_html($full_address); ?></span>
+                </div>
+            </div>
 
-            <?php WCOP_Order_Items::render_items_table($order); ?>
+            <?php
+            WCOP_Order_Items::render_items_table($order,[
+                'show_images'=>false,
+                'show_prices'=>false,
+                'wrapper_class'=>'wcop-order-items--invoice',
+            ]);
+            ?>
 
             <div class="wcop-inv-summary">
                 <span>تعداد اقلام: <strong><?php echo esc_html(WCOP_Helpers::persian_digits($items_count)); ?></strong></span>
-                <span>جمع کل سفارش: <strong><?php echo wp_kses_post($order->get_formatted_order_total()); ?></strong></span>
             </div>
         </section>
         <?php
