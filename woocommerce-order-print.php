@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       WooCommerce Order Print
  * Plugin URI:        https://github.com/mahdione/woocommerce-order-print
- * Description:       گزارش و چاپ سفارش‌های ووکامرس، لیست تجمیعی تولید، اقلام هر سفارش و فاکتور فروش با سربرگ قابل تنظیم.
- * Version:           1.4.8
+ * Description:       گزارش و چاپ سفارش‌های ووکامرس، لیست تجمیعی تولید، اقلام هر سفارش، فاکتور فروش با سربرگ قابل تنظیم و خروجی اکسل محصولات.
+ * Version:           1.5.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Requires Plugins:  woocommerce
@@ -16,7 +16,7 @@
 
 defined('ABSPATH') || exit;
 
-define('WCOP_VERSION', '1.4.8');
+define('WCOP_VERSION', '1.5.0');
 define('WCOP_PATH', plugin_dir_path(__FILE__));
 define('WCOP_URL', plugin_dir_url(__FILE__));
 
@@ -32,6 +32,8 @@ require_once WCOP_PATH . 'includes/class-wcop-renderer.php';
 require_once WCOP_PATH . 'includes/class-wcop-order-items.php';
 require_once WCOP_PATH . 'includes/class-wcop-production.php';
 require_once WCOP_PATH . 'includes/class-wcop-invoice.php';
+require_once WCOP_PATH . 'includes/class-wcop-xlsx-writer.php';
+require_once WCOP_PATH . 'includes/class-wcop-product-excel.php';
 require_once WCOP_PATH . 'includes/class-wcop-github-updater.php';
 require_once WCOP_PATH . 'includes/class-wcop-admin.php';
 
@@ -41,5 +43,6 @@ add_action('plugins_loaded', static function () {
     if (class_exists('WooCommerce')) {
         WCOP_Admin::instance();
         WCOP_Invoice::register_hooks();
+        WCOP_Product_Excel::register_hooks();
     }
 });
