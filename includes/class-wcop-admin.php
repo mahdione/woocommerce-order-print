@@ -16,14 +16,24 @@ final class WCOP_Admin{
         WCOP_Order_Items::register_hooks();
     }
     public function register_menu():void{
-        add_menu_page('چاپ سفارش‌ها','چاپ سفارش‌ها','manage_woocommerce','wcop-orders',[$this,'render_admin_page'],'dashicons-printer',56);
-        add_submenu_page('wcop-orders','چاپ سفارش‌ها','چاپ سفارش‌ها','manage_woocommerce','wcop-orders',[$this,'render_admin_page']);
-        add_submenu_page('wcop-orders','چاپ لیست تولید','چاپ لیست تولید','manage_woocommerce','wcop-production',['WCOP_Production','render_admin_page']);
+        add_menu_page(
+            'پنل سفارش‌ها',
+            'پنل سفارش‌ها',
+            'manage_woocommerce',
+            'wcop-dashboard',
+            ['WCOP_Dashboard','render_page'],
+            WCOP_URL.'assets/images/wcop-menu-icon.svg',
+            56
+        );
+        add_submenu_page('wcop-dashboard','پیشخوان','پیشخوان','manage_woocommerce','wcop-dashboard',['WCOP_Dashboard','render_page']);
+        add_submenu_page('wcop-dashboard','گزارش سفارش‌ها','گزارش سفارش‌ها','manage_woocommerce','wcop-orders',[$this,'render_admin_page']);
+        add_submenu_page('wcop-dashboard','چاپ لیست تولید','چاپ لیست تولید','manage_woocommerce','wcop-production',['WCOP_Production','render_admin_page']);
     }
     public function admin_bar_link($bar):void{
         if(!is_admin()||!current_user_can('manage_woocommerce'))return;
-        $bar->add_node(['id'=>'wcop-orders','title'=>'چاپ سفارش‌ها','href'=>admin_url('admin.php?page=wcop-orders')]);
-        $bar->add_node(['id'=>'wcop-production','parent'=>'wcop-orders','title'=>'چاپ لیست تولید','href'=>admin_url('admin.php?page=wcop-production')]);
+        $bar->add_node(['id'=>'wcop-dashboard','title'=>'پنل سفارش‌ها','href'=>admin_url('admin.php?page=wcop-dashboard')]);
+        $bar->add_node(['id'=>'wcop-orders','parent'=>'wcop-dashboard','title'=>'گزارش سفارش‌ها','href'=>admin_url('admin.php?page=wcop-orders')]);
+        $bar->add_node(['id'=>'wcop-production','parent'=>'wcop-dashboard','title'=>'چاپ لیست تولید','href'=>admin_url('admin.php?page=wcop-production')]);
     }
     public function enqueue_assets($hook):void{
         /*

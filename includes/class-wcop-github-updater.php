@@ -41,7 +41,7 @@ final class WCOP_GitHub_Updater
         $this->repo            = trim($repo, '/');
         $this->version         = $version;
         $this->cache_key       = 'wcop_github_release_' . md5($this->repo);
-        $this->cache_ttl       = (int) apply_filters('wcop_github_cache_ttl', 6 * HOUR_IN_SECONDS);
+        $this->cache_ttl       = (int) apply_filters('wcop_github_cache_ttl', 30 * MINUTE_IN_SECONDS);
     }
 
     public function init(): void
@@ -51,7 +51,7 @@ final class WCOP_GitHub_Updater
         add_filter('upgrader_source_selection', [$this, 'fix_source_directory'], 10, 4);
         add_action('upgrader_process_complete', [$this, 'clear_cache'], 10, 2);
         add_action('delete_site_transient_update_plugins', [$this, 'clear_cache']);
-        add_action('load-update-core.php', [$this, 'maybe_clear_cache']);
+        add_action('load-update-core.php', [$this, 'clear_cache']);
     }
 
     /**
@@ -287,16 +287,6 @@ final class WCOP_GitHub_Updater
     public function clear_cache(): void
     {
         delete_transient($this->cache_key);
-    }
-
-    /**
-     * هنگام زدن «بررسی مجدد» در صفحه به‌روزرسانی‌ها، کش GitHub هم پاک شود.
-     */
-    public function maybe_clear_cache(): void
-    {
-        if (isset($_GET['force-check'])) {
-            $this->clear_cache();
-        }
     }
 }
 }

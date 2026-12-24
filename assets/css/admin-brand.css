@@ -1,0 +1,76 @@
+/**
+ * رنگ و هویت بصری پلاگین در پیشخوان وردپرس.
+ * آیکون و رنگ برند: سبز-فیروزه‌ای
+ */
+
+:root{
+    --wcop-brand:#0f766e;
+    --wcop-brand-2:#14b8a6;
+    --wcop-brand-light:#5eead4;
+    --wcop-brand-soft:#ccfbf1;
+    --wcop-brand-ink:#134e4a;
+}
+
+/* آیکون و آیتم منوی اصلی در نوار کناری پیشخوان */
+#adminmenu .toplevel_page_wcop-dashboard .wp-menu-image{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+#adminmenu .toplevel_page_wcop-dashboard .wp-menu-image img{
+    width:20px;
+    height:20px;
+    padding:0;
+    opacity:1;
+    filter:none;
+    display:block;
+}
+#adminmenu .toplevel_page_wcop-dashboard > a{
+    color:var(--wcop-brand-light);
+}
+#adminmenu .toplevel_page_wcop-dashboard > a:hover,
+#adminmenu .toplevel_page_wcop-dashboard > a:focus,
+#adminmenu .toplevel_page_wcop-dashboard.current > a,
+#adminmenu .toplevel_page_wcop-dashboard.wp-has-current-submenu > a{
+    color:#ffffff;
+}
+#adminmenu .toplevel_page_wcop-dashboard.current > a,
+#adminmenu .toplevel_page_wcop-dashboard.wp-has-current-submenu > a{
+    background:linear-gradient(90deg,var(--wcop-brand),var(--wcop-brand-ink));
+}
+#adminmenu .toplevel_page_wcop-dashboard .wp-submenu li.current a,
+#adminmenu .toplevel_page_wcop-dashboard .wp-submenu li a:hover{
+    color:var(--wcop-brand-light);
+}
+
+/* نوار رنگی کنار عنوان صفحات پلاگین */
+.wcop-wrap > h1{
+    position:relative;
+    padding-inline-start:14px;
+}
+.wcop-wrap > h1::before{
+    content:"";
+    position:absolute;
+    inset-inline-start:0;
+    top:50%;
+    transform:translateY(-50%);
+    width:5px;
+    height:26px;
+    border-radius:4px;
+    background:linear-gradient(180deg,var(--wcop-brand-2),var(--wcop-brand));
+}
+
+/* دکمه‌های اصلی صفحات پلاگین */
+.wcop-wrap .button-primary{
+    background:var(--wcop-brand);
+    border-color:var(--wcop-brand);
+    box-shadow:none;
+}
+.wcop-wrap .button-primary:hover,
+.wcop-wrap .button-primary:focus{
+    background:var(--wcop-brand-ink);
+    border-color:var(--wcop-brand-ink);
+}
+.wcop-wrap .button-primary:focus{
+    box-shadow:0 0 0 1px #ffffff,0 0 0 3px var(--wcop-brand-2);
+}

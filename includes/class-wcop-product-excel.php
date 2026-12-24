@@ -22,20 +22,34 @@ final class WCOP_Product_Excel
     public static function register_hooks(): void
     {
         add_action('admin_menu', [__CLASS__, 'register_menu'], 12);
+        add_action('admin_bar_menu', [__CLASS__, 'admin_bar_link'], 92);
         add_action('admin_post_' . self::EXPORT_ACTION, [__CLASS__, 'handle_export']);
     }
 
     public static function register_menu(): void
     {
-        add_menu_page(
+        add_submenu_page(
+            'wcop-dashboard',
             'اکسل محصولات',
             'اکسل محصولات',
             'manage_woocommerce',
             self::PAGE_SLUG,
-            [__CLASS__, 'render_page'],
-            'dashicons-media-spreadsheet',
-            57
+            [__CLASS__, 'render_page']
         );
+    }
+
+    public static function admin_bar_link($bar): void
+    {
+        if (!is_admin() || !current_user_can('manage_woocommerce')) {
+            return;
+        }
+
+        $bar->add_node([
+            'id'     => 'wcop-product-excel',
+            'parent' => 'wcop-dashboard',
+            'title'  => 'اکسل محصولات',
+            'href'   => admin_url('admin.php?page=' . self::PAGE_SLUG),
+        ]);
     }
 
     public static function render_page(): void
@@ -56,7 +70,7 @@ final class WCOP_Product_Excel
 
         $has_zip = class_exists('ZipArchive');
         ?>
-        <div class="wrap" dir="rtl">
+        <div class="wrap wcop-wrap" dir="rtl">
             <h1>اکسل محصولات</h1>
             <p>از این صفحه می‌توانید خروجی اکسل محصولات فروشگاه را با ستون‌های خواسته‌شده دریافت کنید.</p>
 

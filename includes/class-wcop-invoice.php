@@ -36,7 +36,7 @@ final class WCOP_Invoice{
 
     public static function register_menu():void{
         add_submenu_page(
-            'wcop-orders',
+            'wcop-dashboard',
             'چاپ فاکتور سفارش‌ها',
             'چاپ فاکتور سفارش‌ها',
             'manage_woocommerce',
@@ -45,7 +45,7 @@ final class WCOP_Invoice{
         );
 
         add_submenu_page(
-            'wcop-orders',
+            'wcop-dashboard',
             'تنظیمات سربرگ فاکتور',
             'تنظیمات فاکتور',
             'manage_woocommerce',
@@ -59,14 +59,14 @@ final class WCOP_Invoice{
 
         $bar->add_node([
             'id'=>'wcop-invoices',
-            'parent'=>'wcop-orders',
+            'parent'=>'wcop-dashboard',
             'title'=>'چاپ فاکتور سفارش‌ها',
             'href'=>admin_url('admin.php?page=wcop-invoices'),
         ]);
 
         $bar->add_node([
             'id'=>'wcop-invoice-settings',
-            'parent'=>'wcop-orders',
+            'parent'=>'wcop-dashboard',
             'title'=>'تنظیمات فاکتور',
             'href'=>admin_url('admin.php?page=wcop-invoice-settings'),
         ]);
