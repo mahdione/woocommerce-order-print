@@ -133,6 +133,11 @@ final class WCOP_XLSX_Writer
         $last_row = count($data_rows) + 1;
         $last_col = self::column_letter($column_count - 1);
 
+        // جدول رشته‌های مشترک (sharedStrings) برای جستجوپذیر بودن در اکسل.
+        $shared_strings = [];
+        $shared_map = [];
+        $shared_count = 0;
+
         // ساخت XML شیت.
         $sheet_xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n";
         $sheet_xml .= '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
@@ -154,7 +159,7 @@ final class WCOP_XLSX_Writer
 
         foreach ($headers as $i => $header) {
             $ref = self::column_letter($i) . '1';
-            $sheet_xml .= self::inline_string_cell($ref, 1, (string) $header);
+            $sheet_xml .= self::shared_string_cell($ref, 1, (string) $header, $shared_strings, $shared_map, $shared_count);
         }
 
         $sheet_xml .= '</row>';
@@ -183,7 +188,7 @@ final class WCOP_XLSX_Writer
                 } else {
                     $value = isset($cell['value']) ? (string) $cell['value'] : '';
                     $style = $url !== '' ? 3 : 0;
-                    $sheet_xml .= self::inline_string_cell($ref, $style, $value);
+                    $sheet_xml .= self::shared_string_cell($ref, $style, $value, $shared_strings, $shared_map, $shared_count);
                 }
             }
 
@@ -191,6 +196,7 @@ final class WCOP_XLSX_Writer
         }
 
         $sheet_xml .= '</sheetData>';
+        $sheet_xml .= '<autoFilter ref="A1:' . $last_col . $last_row . '"/>';
 
         if (!empty($hyperlinks)) {
             $sheet_xml .= '<hyperlinks>';
@@ -207,6 +213,17 @@ final class WCOP_XLSX_Writer
         }
 
         $sheet_xml .= '</worksheet>';
+
+        // sharedStrings.xml
+        $shared_strings_xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+            . '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+            . 'count="' . $shared_count . '" uniqueCount="' . count($shared_strings) . '">';
+
+        foreach ($shared_strings as $string) {
+            $shared_strings_xml .= '<si><t xml:space="preserve">' . self::xml($string) . '</t></si>';
+        }
+
+        $shared_strings_xml .= '</sst>';
 
         // styles.xml
         $styles_xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
@@ -246,6 +263,7 @@ final class WCOP_XLSX_Writer
             . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
             . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
             . '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+            . '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>'
             . '</Relationships>';
 
         $root_rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
@@ -264,6 +282,7 @@ final class WCOP_XLSX_Writer
             . '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
             . '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
             . '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+            . '<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>'
             . ($has_images ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : '')
             . '</Types>';
 
@@ -344,6 +363,7 @@ final class WCOP_XLSX_Writer
         $zip->addFromString('xl/workbook.xml', $workbook_xml);
         $zip->addFromString('xl/_rels/workbook.xml.rels', $workbook_rels);
         $zip->addFromString('xl/styles.xml', $styles_xml);
+        $zip->addFromString('xl/sharedStrings.xml', $shared_strings_xml);
         $zip->addFromString('xl/worksheets/sheet1.xml', $sheet_xml);
 
         if ($sheet_rels_xml !== '') {
@@ -461,10 +481,16 @@ final class WCOP_XLSX_Writer
         ];
     }
 
-    private static function inline_string_cell(string $ref, int $style, string $value): string
+    private static function shared_string_cell(string $ref, int $style, string $value, array &$strings, array &$map, int &$count): string
     {
-        return '<c r="' . self::xml($ref) . '" s="' . $style . '" t="inlineStr"><is><t xml:space="preserve">'
-            . self::xml($value) . '</t></is></c>';
+        $count++;
+
+        if (!array_key_exists($value, $map)) {
+            $map[$value] = count($strings);
+            $strings[] = $value;
+        }
+
+        return '<c r="' . self::xml($ref) . '" s="' . $style . '" t="s"><v>' . (int) $map[$value] . '</v></c>';
     }
 
     private static function column_letter(int $index): string

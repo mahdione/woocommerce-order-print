@@ -99,6 +99,18 @@ final class WCOP_Product_Excel
                                     </select>
                                 </td>
                             </tr>
+                            <tr>
+                                <th scope="row">
+                                    <label for="wcop-link-products">لینک محصولات</label>
+                                </th>
+                                <td>
+                                    <select name="wcop_link_products" id="wcop-link-products">
+                                        <option value="1" selected>بله، عنوان محصول به صفحه محصول لینک شود</option>
+                                        <option value="0">خیر، عنوان محصول بدون لینک باشد</option>
+                                    </select>
+                                    <p class="description">در صورت انتخاب «خیر»، عنوان محصول به‌صورت متن ساده و بدون لینک در خروجی قرار می‌گیرد.</p>
+                                </td>
+                            </tr>
                         </tbody>
                     </table>
 
@@ -127,7 +139,7 @@ final class WCOP_Product_Excel
                     </tr>
                     <tr>
                         <td>عنوان محصول</td>
-                        <td>نام محصول به‌همراه لینک به صفحه محصول</td>
+                        <td>نام محصول؛ در صورت فعال بودن گزینه «لینک محصولات»، به صفحه محصول لینک می‌شود</td>
                     </tr>
                     <tr>
                         <td>قیمت</td>
@@ -168,6 +180,12 @@ final class WCOP_Product_Excel
         }
 
         $category = isset($_POST['wcop_category']) ? absint($_POST['wcop_category']) : 0;
+        $link_products = true;
+
+        if (isset($_POST['wcop_link_products']) && is_string($_POST['wcop_link_products'])) {
+            $link_products = sanitize_key(wp_unslash($_POST['wcop_link_products'])) !== '0';
+        }
+
         $products = self::get_products($status, $category);
 
         if (empty($products)) {
@@ -183,7 +201,7 @@ final class WCOP_Product_Excel
         }
 
         $headers = ['شمارنده', 'تصویر شاخص', 'عنوان محصول', 'قیمت', 'اندازه'];
-        $rows = self::build_rows($products);
+        $rows = self::build_rows($products, $link_products);
         $base_name = 'products-' . gmdate('Ymd-His');
 
         $tmp = wp_tempnam($base_name . '.xlsx');
@@ -247,7 +265,7 @@ final class WCOP_Product_Excel
     /**
      * تبدیل محصولات به ردیف‌های سلولی برای نویسنده XLSX/HTML.
      */
-    private static function build_rows(array $products): array
+    private static function build_rows(array $products, bool $link_products = true): array
     {
         $rows = [];
         $counter = 0;
@@ -279,7 +297,7 @@ final class WCOP_Product_Excel
                     $image_cell = [
                         'type'      => 'string',
                         'value'     => $image_url,
-                        'url'       => $image_url,
+                        'url'       => $link_products ? $image_url : '',
                         'image_url' => $image_url,
                     ];
                 }
@@ -297,7 +315,7 @@ final class WCOP_Product_Excel
                 [
                     'type'  => 'string',
                     'value' => $title,
-                    'url'   => (string) $product->get_permalink(),
+                    'url'   => $link_products ? (string) $product->get_permalink() : '',
                 ],
                 ['type' => 'string', 'value' => self::get_price_range($product)],
                 ['type' => 'string', 'value' => self::get_dimension($product)],
@@ -518,7 +536,7 @@ $value = isset($cell['value']) ? (string) $cell['value'] : '';
 <?php
 $image_url = '';
 
-if ($type === 'image' && !empty($cell['image_url'])) {
+if (!empty($cell['image_url'])) {
     $image_url = (string) $cell['image_url'];
 } elseif ($type === 'string' && $url !== '') {
     $image_url = $url;
